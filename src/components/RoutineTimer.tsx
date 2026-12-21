@@ -77,22 +77,18 @@ export default function RoutineTimer() {
   const progressPct = ((currentConfig.seconds - remainingSeconds) / currentConfig.seconds) * 100
 
   return (
-    <div className="bg-white/70 dark:bg-zinc-900/70 rounded-xl border border-zinc-200 dark:border-zinc-800 p-6 shadow-sm">
+    <div className="bg-card rounded-lg border border-default p-6">
       <div className="flex items-center justify-between mb-4">
-        <div>
-          <h2 className="text-xl font-semibold text-zinc-900 dark:text-zinc-100">Morning Routine</h2>
-          <p className="text-sm text-zinc-500 dark:text-zinc-400">Stay on track, one block at a time.</p>
-        </div>
-        <div className="text-sm text-zinc-500 dark:text-zinc-400">
-          Total left: <span className="font-semibold tabular-nums text-zinc-800 dark:text-zinc-200">{formatTime(totalRemaining)}</span>
-        </div>
+      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-4 flex items-center gap-2">
+        <span aria-hidden="true">⏰</span> Morning Routine
+      </h3>
       </div>
 
       <div className="rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-6 mb-5">
         <div className="flex items-center gap-3 mb-2">
           <span className="text-3xl" aria-hidden="true">{ACTIVITY_ICONS[currentKey]}</span>
           <div>
-            <p className="text-sm uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Current activity</p>
+            <p className="text-sm tracking-wide text-zinc-500 dark:text-zinc-400">Current activity</p>
             <p className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">{ACTIVITY_LABELS[currentKey]}</p>
           </div>
         </div>
