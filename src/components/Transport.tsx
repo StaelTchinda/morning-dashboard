@@ -1,6 +1,16 @@
-import { useEffect, useState } from 'react'
-import { TRANSPORT } from '../config'
-import { fetchNearbyDepartures, formatDepartureDisplay, type DepartureRoute } from '../lib/transport'
+import { useCallback, useEffect, useMemo } from 'react'
+import {
+  buildStopOptions,
+  filterDeparturesByDirections,
+  formatDepartureDisplay,
+  formatStopLabel,
+  getAvailableDirections,
+  parseDirectionToken,
+  pruneDirections,
+  type DepartureRoute,
+} from '../lib/transport'
+import { useTransportDepartures } from './useTransportDepartures'
+import TransportCard, { type TransportCardDeparture, type TransportCardDirection, type TransportCardStop } from './TransportCard'
 
 interface TransportProps {
   routes?: DepartureRoute[]
@@ -8,140 +18,137 @@ interface TransportProps {
   lat?: number
   lon?: number
   stops?: string[]
+  directions?: string[]
   onStopsResolved?: (stopIds: string[]) => void
+  onStopsChange?: (stops: string[]) => void
+  onDirectionsChange?: (directions: string[]) => void
 }
 
-export default function Transport({ routes: routesProp, limit = 8, lat, lon, stops, onStopsResolved }: TransportProps) {
-  const [routes, setRoutes] = useState<DepartureRoute[]>(routesProp ?? [])
-  const [station, setStation] = useState<string | null>(null)
-  const [loading, setLoading] = useState(!routesProp)
-  const [error, setError] = useState<string | null>(null)
-  const [isLive, setIsLive] = useState(false)
-  const [now, setNow] = useState(Date.now())
-  const onStopsResolvedRef = useState(() => ({ current: onStopsResolved }))[0]
-  onStopsResolvedRef.current = onStopsResolved
+const EMPTY: string[] = []
 
+function toCardDepartures(routes: DepartureRoute[], now: number): TransportCardDeparture[] {
+  return routes.map((route, index) => ({
+    key: `${route.line}-${route.station}-${route.departureTime ?? route.time}-${index}`,
+    line: route.line,
+    destination: route.destination,
+    station: route.station,
+    icon: route.icon ?? '🚇',
+    displayTime: route.departureTime ? formatDepartureDisplay(route.departureTime, now) : route.time,
+  }))
+}
+
+function toDirectionOptions(tokens: string[]): TransportCardDirection[] {
+  return tokens.map((token) => {
+    const { line, destination } = parseDirectionToken(token)
+    return { token, label: `${line} ➜ ${destination}` }
+  })
+}
+
+function stationLabelText(station: string | null, activeStopIds: string[], stopCount: number) {
+  if (!station) return null
+  const n = activeStopIds.length > 0 ? activeStopIds.length : stopCount
+  if (/selected stops$/.test(station)) return `${n} selected stop${n === 1 ? '' : 's'}`
+  if (/nearby stops$/.test(station)) return `${n} nearby stop${n === 1 ? '' : 's'}`
+  return station
+}
+
+export default function Transport({
+  routes: routesProp,
+  limit = 8,
+  lat,
+  lon,
+  stops = EMPTY,
+  directions = EMPTY,
+  onStopsResolved,
+  onStopsChange,
+  onDirectionsChange,
+}: TransportProps) {
+  // Data fetching / refresh (separate hook).
+  const { routes, station, stopMeta, loading, error, isLive, now, allowAutoResolve } = useTransportDepartures({
+    routesProp,
+    limit,
+    lat,
+    lon,
+    stops,
+    onStopsResolved,
+  })
+
+  // Stops are primary.
+  const activeStopIds = stops
+
+  const stopOptions = useMemo(
+    () => buildStopOptions({ stopMeta, routes, pinnedStopIds: activeStopIds }),
+    [stopMeta, routes, activeStopIds]
+  )
+
+  // Directions are secondary: only valid for active stops.
+  const availableDirectionTokens = useMemo(
+    () => getAvailableDirections(routes, activeStopIds.length > 0 ? activeStopIds : undefined),
+    [routes, activeStopIds]
+  )
+
+  const selectedDirections = useMemo(
+    () => pruneDirections(directions, availableDirectionTokens),
+    [directions, availableDirectionTokens]
+  )
+
+  // Keep URL/state clean if directions became invalid after stop changes.
   useEffect(() => {
-    const id = window.setInterval(() => setNow(Date.now()), 30_000)
-    return () => window.clearInterval(id)
-  }, [])
+    if (selectedDirections.length !== directions.length) onDirectionsChange?.(selectedDirections)
+  }, [selectedDirections, directions, onDirectionsChange])
 
-  useEffect(() => {
-    if (routesProp) {
-      setRoutes(routesProp)
-      setStation(null)
-      setLoading(false)
-      setError(null)
-      setIsLive(false)
-      return
-    }
+  const visibleRoutes = useMemo(
+    () => filterDeparturesByDirections(routes, selectedDirections),
+    [routes, selectedDirections]
+  )
 
-    let cancelled = false
+  const cardStops: TransportCardStop[] = useMemo(
+    () => stopOptions.map((s) => ({ id: s.id, label: formatStopLabel(s, stopOptions) })),
+    [stopOptions]
+  )
 
-    // Wait for coordinates from App when no pinned stops are provided.
-    if ((!stops || stops.length === 0) && (lat === undefined || lon === undefined)) {
-      setLoading(true)
-      return
-    }
+  const getDirectionsForStopIds = useCallback(
+    (stopIds: string[]): TransportCardDirection[] => {
+      const tokens = getAvailableDirections(routes, stopIds.length > 0 ? stopIds : undefined)
+      return toDirectionOptions(tokens)
+    },
+    [routes]
+  )
 
-    const load = async (showLoading: boolean) => {
-      if (showLoading) setLoading(true)
-      setError(null)
-      try {
-        const result = await fetchNearbyDepartures({ lat, lon, stops, limit, maxStops: 3, radiusMeters: 500 })
-        if (cancelled) return
-        setRoutes(result.routes)
-        setStation(result.station)
-        setIsLive(true)
-        setLoading(false)
-        if ((!stops || stops.length === 0) && result.stopIds?.length) {
-          onStopsResolvedRef.current?.(result.stopIds)
-        }
-      } catch (err: unknown) {
-        if (cancelled) return
-        const message = err instanceof Error ? err.message : 'Could not load departures.'
-        setRoutes((prev) => (prev.length > 0 ? prev : (TRANSPORT as DepartureRoute[])))
-        setStation(null)
-        setIsLive(false)
-        setError(message)
-        setLoading(false)
-      }
-    }
+  const departures = useMemo(() => toCardDepartures(visibleRoutes, now), [visibleRoutes, now])
+  const stationLabel = useMemo(
+    () => stationLabelText(station, activeStopIds, stopOptions.length),
+    [station, activeStopIds, stopOptions.length]
+  )
 
-    void load(true)
-    const id = window.setInterval(() => void load(false), 30_000)
+  const handleApply = ({ stopIds, directions: nextDirections }: { stopIds: string[]; directions: string[] }) => {
+    const nextStops = Array.from(new Set(stopIds))
+    const nextAvailable = getAvailableDirections(routes, nextStops.length > 0 ? nextStops : undefined)
+    const nextPrunedDirections = pruneDirections(Array.from(new Set(nextDirections)), nextAvailable)
+    onStopsChange?.(nextStops)
+    onDirectionsChange?.(nextPrunedDirections)
+  }
 
-    return () => {
-      cancelled = true
-      window.clearInterval(id)
-    }
-  }, [routesProp, limit, lat, lon, JSON.stringify(stops ?? [])])
+  const handleReset = () => {
+    allowAutoResolve()
+    onStopsChange?.([])
+    onDirectionsChange?.([])
+  }
 
   return (
-    <article className="bg-card rounded-lg border border-default p-6">
-      <div className="flex items-start justify-between gap-4 mb-4">
-        <h3 className="text-sm text-muted font-medium uppercase tracking-widest flex items-center gap-2">
-          <span aria-hidden="true">🚌</span> Next Departures
-        </h3>
-        {station && <p className="text-xs text-muted text-right">{station}</p>}
-      </div>
-
-      {loading && <p className="text-sm text-muted">Finding nearby departures…</p>}
-
-      {!loading && error && routes.length === 0 && (
-        <div className="text-sm text-muted space-y-1">
-          <p>Could not load live departures.</p>
-          <p className="text-xs">{error}</p>
-        </div>
-      )}
-
-      {!loading && error && routes.length > 0 && (
-        <p className="text-xs text-muted mb-4">Live location unavailable ({error}). Showing default routes.</p>
-      )}
-
-      {!loading && !error && routes.length === 0 && (
-        <p className="text-sm text-muted">No upcoming departures found nearby.</p>
-      )}
-
-      {!loading && routes.length > 0 && (
-        <ul className="space-y-4">
-          {routes.map((route, index) => {
-            const time = route.departureTime ? formatDepartureDisplay(route.departureTime, now) : route.time
-            return (
-              <li key={`${route.line}-${route.station}-${route.departureTime ?? route.time}-${index}`} className="flex items-center justify-between gap-4">
-                <div className="flex items-center gap-4 min-w-0">
-                  <span className="text-sm text-muted" aria-hidden="true">{route.icon ?? '🚇'}</span>
-                  <div className="flex flex-col">
-                    <span className="text-md font-semibold">{route.line} ➜ {route.destination}</span>
-                    <span className="text-sm text-muted">from <span>{route.station}</span></span>
-                  </div>
-                </div>
-                <div className="text-xl text-right">
-                  <div>{time}</div>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-
-      <p className="mt-4 text-xs text-muted">
-        {routesProp || (!isLive && !loading) ? (
-          routesProp ? 'Static schedule' : 'Default schedule'
-        ) : (
-          <>
-            Live data via{' '}
-            <a
-              href="https://transitous.org/sources/"
-              target="_blank"
-              rel="noreferrer"
-              className="underline underline-offset-2 hover:text-[hsl(var(--foreground))]"
-            >
-              Transitous
-            </a>
-          </>
-        )}
-      </p>
-    </article>
+    <TransportCard
+      stationLabel={stationLabel}
+      departures={departures}
+      loading={loading}
+      error={error}
+      isLive={isLive}
+      isStatic={!!routesProp}
+      stops={cardStops}
+      selectedStopIds={activeStopIds}
+      selectedDirections={selectedDirections}
+      getDirectionsForStopIds={getDirectionsForStopIds}
+      onApply={handleApply}
+      onReset={handleReset}
+    />
   )
 }

@@ -53,6 +53,7 @@ export default function App() {
       : undefined
   )
   const [stops, setStops] = useState<string[]>(params.stops)
+  const [directions, setDirections] = useState<string[]>(params.directions)
 
   useEffect(() => {
     applyTheme(theme)
@@ -113,10 +114,19 @@ export default function App() {
   }, [])
 
   const handleStopsResolved = (resolved: string[]) => {
-    if (stops.length > 0) return
     if (!resolved || resolved.length === 0) return
     setStops(resolved)
     updateAppParams({ stops: resolved })
+  }
+
+  const handleStopsChange = (next: string[]) => {
+    setStops(next)
+    updateAppParams({ stops: next })
+  }
+
+  const handleDirectionsChange = (next: string[]) => {
+    setDirections(next)
+    updateAppParams({ directions: next })
   }
 
   return (
@@ -156,7 +166,15 @@ export default function App() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <RoutineTimer activities={routineActivities} />
         <Events events={CALENDAR_EVENTS} />
-        <Transport lat={coords?.latitude ?? params.lat} lon={coords?.longitude ?? params.lon} stops={stops} onStopsResolved={handleStopsResolved} />
+        <Transport
+          // lat={coords?.latitude ?? params.lat}
+          // lon={coords?.longitude ?? params.lon}
+          stops={stops}
+          directions={directions}
+          onStopsResolved={handleStopsResolved}
+          onStopsChange={handleStopsChange}
+          onDirectionsChange={handleDirectionsChange}
+        />
       </div>
     </main>
   )
