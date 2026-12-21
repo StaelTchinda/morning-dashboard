@@ -84,13 +84,12 @@ export default function Transport({ routes: routesProp, limit = 5 }: TransportPr
               <div className="flex items-center gap-4 min-w-0">
                 <span className="text-sm text-muted" aria-hidden="true">{route.icon ?? '🚇'}</span>
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold">{route.time}</span>
+                  <span className="text-md font-semibold">{route.line} ➜ {route.destination}</span>
                   <span className="text-sm text-muted">from <span>{route.station}</span></span>
                 </div>
               </div>
-              <div className="text-sm text-right">
-                <div className="font-medium">{route.line}</div>
-                <div className="text-muted">{route.destination}</div>
+              <div className="text-xl text-right">
+                <div className="">{route.time}</div>
               </div>
             </li>
           ))}
