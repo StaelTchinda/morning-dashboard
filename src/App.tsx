@@ -167,8 +167,8 @@ export default function App() {
         <RoutineTimer activities={routineActivities} />
         <Events events={CALENDAR_EVENTS} />
         <Transport
-          // lat={coords?.latitude ?? params.lat}
-          // lon={coords?.longitude ?? params.lon}
+          lat={coords?.latitude ?? params.lat}
+          lon={coords?.longitude ?? params.lon}
           stops={stops}
           directions={directions}
           onStopsResolved={handleStopsResolved}

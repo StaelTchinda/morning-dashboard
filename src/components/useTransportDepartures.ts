@@ -58,11 +58,8 @@ export function useTransportDepartures({
 
     let cancelled = false
 
-    // Wait for coordinates from App when no pinned stops are provided.
-    if ((!stops || stops.length === 0) && (lat === undefined || lon === undefined)) {
-      setLoading(true)
-      return
-    }
+    // If coordinates are not provided yet and no stops are pinned, we can still
+    // attempt to resolve via browser geolocation inside fetchNearbyDepartures().
 
     const load = async (showLoading: boolean) => {
       if (showLoading) setLoading(true)
