@@ -11,8 +11,8 @@ const FALLBACK_VERSE: VerseData = {
   ref: 'Lamentations 3:22 (ESV)',
 }
 
-export async function getVerseOfTheDay(
-  translation: 'kjv' | 'niv' = 'niv'
+export async function fetchVerseOfTheDay(
+  translation: 'kjv' | 'niv' = 'kjv'
 ): Promise<VerseData> {
   try {
     const res = await fetch(
