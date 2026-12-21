@@ -8,15 +8,18 @@ interface TransportProps {
   lat?: number
   lon?: number
   stops?: string[]
+  onStopsResolved?: (stopIds: string[]) => void
 }
 
-export default function Transport({ routes: routesProp, limit = 8, lat, lon, stops }: TransportProps) {
+export default function Transport({ routes: routesProp, limit = 8, lat, lon, stops, onStopsResolved }: TransportProps) {
   const [routes, setRoutes] = useState<DepartureRoute[]>(routesProp ?? [])
   const [station, setStation] = useState<string | null>(null)
   const [loading, setLoading] = useState(!routesProp)
   const [error, setError] = useState<string | null>(null)
   const [isLive, setIsLive] = useState(false)
   const [now, setNow] = useState(Date.now())
+  const onStopsResolvedRef = useState(() => ({ current: onStopsResolved }))[0]
+  onStopsResolvedRef.current = onStopsResolved
 
   useEffect(() => {
     const id = window.setInterval(() => setNow(Date.now()), 30_000)
@@ -35,6 +38,12 @@ export default function Transport({ routes: routesProp, limit = 8, lat, lon, sto
 
     let cancelled = false
 
+    // Wait for coordinates from App when no pinned stops are provided.
+    if ((!stops || stops.length === 0) && (lat === undefined || lon === undefined)) {
+      setLoading(true)
+      return
+    }
+
     const load = async (showLoading: boolean) => {
       if (showLoading) setLoading(true)
       setError(null)
@@ -45,6 +54,9 @@ export default function Transport({ routes: routesProp, limit = 8, lat, lon, sto
         setStation(result.station)
         setIsLive(true)
         setLoading(false)
+        if ((!stops || stops.length === 0) && result.stopIds?.length) {
+          onStopsResolvedRef.current?.(result.stopIds)
+        }
       } catch (err: unknown) {
         if (cancelled) return
         const message = err instanceof Error ? err.message : 'Could not load departures.'

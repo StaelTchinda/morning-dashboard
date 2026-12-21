@@ -70,12 +70,35 @@ export function readAppParams(locationSearch = window.location.search): AppParam
   }
 }
 
-export function setThemeParam(theme: ThemeMode) {
+export function updateAppParams(patch: Partial<{ lat: number; lon: number; stops: string[]; routine: RoutineParam[]; theme: ThemeMode }>) {
   const url = new URL(window.location.href)
-  if (theme === 'system') {
-    url.searchParams.delete('theme')
-  } else {
-    url.searchParams.set('theme', theme)
+
+  if (patch.theme !== undefined) {
+    if (patch.theme === 'system') url.searchParams.delete('theme')
+    else url.searchParams.set('theme', patch.theme)
   }
+  if (patch.lat !== undefined) url.searchParams.set('lat', String(patch.lat))
+  if (patch.lon !== undefined) url.searchParams.set('lon', String(patch.lon))
+  if (patch.stops !== undefined) {
+    // normalize to single `stops` param
+    url.searchParams.delete('stop')
+    if (patch.stops.length > 0) url.searchParams.set('stops', patch.stops.join(','))
+    else url.searchParams.delete('stops')
+  }
+  if (patch.routine !== undefined) {
+    if (patch.routine.length > 0) {
+      url.searchParams.set(
+        'routine',
+        patch.routine.map((r) => `${r.name}:${Math.round(r.seconds / 60)}`).join(',')
+      )
+    } else {
+      url.searchParams.delete('routine')
+    }
+  }
+
   window.history.replaceState({}, '', url)
+}
+
+export function setThemeParam(theme: ThemeMode) {
+  updateAppParams({ theme })
 }

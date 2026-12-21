@@ -138,12 +138,12 @@ export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: Routin
               className={[
                 'rounded-lg p-3',
                 isCurrent ? 'bg-zinc-100 dark:bg-zinc-800' : '',
-                isDone ? 'opacity-60' : '',
+                isDone ? 'opacity-10 dark:opacity-60' : '',
               ].join(' ')}
             >
               <div className="flex items-center gap-2 mb-1">
                 <span aria-hidden="true">{activity.icon}</span>
-                <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{activity.label}</span>
+                <span className="text-sm text-zinc-900 dark:text-zinc-300">{activity.label}</span>
               </div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
                 {formatTime(activity.seconds)}

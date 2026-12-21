@@ -7,8 +7,9 @@ import Verse from './components/Verse'
 import Weather from './components/Weather'
 import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, CALENDAR_EVENTS, WEATHER } from './config'
 import { fetchVerseOfTheDay } from '@/lib/bible'
-import { readAppParams, type ThemeMode } from '@/lib/params'
+import { readAppParams, updateAppParams, type ThemeMode } from '@/lib/params'
 import { applyTheme, persistTheme, resolveInitialTheme } from '@/lib/theme'
+import { getCurrentLocation } from '@/lib/location'
 import { fetchWeatherConfig } from '@/lib/weather'
 
 function getTodaysVerse() {
@@ -46,6 +47,12 @@ export default function App() {
   const [verse, setVerse] = useState(getTodaysVerse())
   const [weather, setWeather] = useState(WEATHER)
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme(params.theme))
+  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | undefined>(
+    typeof params.lat === 'number' && typeof params.lon === 'number'
+      ? { latitude: params.lat, longitude: params.lon }
+      : undefined
+  )
+  const [stops, setStops] = useState<string[]>(params.stops)
 
   useEffect(() => {
     applyTheme(theme)
@@ -57,28 +64,60 @@ export default function App() {
     applyTheme(next)
   }
 
-  const coords = useMemo(() => {
-    if (typeof params.lat === 'number' && typeof params.lon === 'number') {
-      return { latitude: params.lat, longitude: params.lon }
-    }
-    return undefined
-  }, [params.lat, params.lon])
-
   const routineActivities = useMemo(() => buildRoutineActivities(params.routine), [params.routine])
 
+  // Two-way URL sync: if absent, resolve/fill defaults.
   useEffect(() => {
+    if (!params.theme) {
+      updateAppParams({ theme })
+    }
+    if (!params.routine || params.routine.length === 0) {
+      updateAppParams({
+        routine: routineActivities.map((a) => ({ name: a.key, seconds: a.seconds })),
+      })
+    }
+  }, []) // eslint-disable-line react-hooks/exhaustive-deps
+
+  useEffect(() => {
+    if (coords) return
+    let cancelled = false
+    getCurrentLocation()
+      .then((resolved) => {
+        if (cancelled) return
+        setCoords(resolved)
+        updateAppParams({ lat: resolved.latitude, lon: resolved.longitude })
+      })
+      .catch(() => {
+        // getCurrentLocation already falls back, but keep safe
+      })
+    return () => {
+      cancelled = true
+    }
+  }, [coords])
+
+  useEffect(() => {
+    if (!coords) return
     fetchWeatherConfig(coords)
       .then(setWeather)
       .catch((error) => {
         console.error('Failed to fetch weather config:', error)
       })
+  }, [coords])
 
+  useEffect(() => {
     fetchVerseOfTheDay()
       .then(setVerse)
       .catch((error) => {
         console.error('Failed to fetch verse of the day:', error)
       })
-  }, [coords])
+  }, [])
+
+  const handleStopsResolved = (resolved: string[]) => {
+    if (stops.length > 0) return
+    if (!resolved || resolved.length === 0) return
+    setStops(resolved)
+    updateAppParams({ stops: resolved })
+  }
 
   return (
     <main className="min-h-screen p-8 md:p-10 flex flex-col">
@@ -117,7 +156,7 @@ export default function App() {
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <RoutineTimer activities={routineActivities} />
         <Events events={CALENDAR_EVENTS} />
-        <Transport lat={params.lat} lon={params.lon} stops={params.stops} />
+        <Transport lat={coords?.latitude ?? params.lat} lon={coords?.longitude ?? params.lon} stops={stops} onStopsResolved={handleStopsResolved} />
       </div>
     </main>
   )

@@ -131,6 +131,7 @@ export interface FetchDeparturesOptions {
 export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}): Promise<{
   station: string
   routes: DepartureRoute[]
+  stopIds: string[]
 }> {
   const limit = options.limit ?? 8
   const maxStops = options.maxStops ?? 3
@@ -193,7 +194,7 @@ export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}
   // If we used pinned stops, prefer the actual stop name from results.
   if (stopIds.length === 1 && merged[0]?.station) stationLabel = merged[0].station
 
-  return { station: stationLabel, routes: merged }
+  return { station: stationLabel, routes: merged, stopIds }
 }
 
 export function formatDepartureDisplay(departureTime: string | undefined, nowMs = Date.now()): string {
