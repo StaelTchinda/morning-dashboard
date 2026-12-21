@@ -22,12 +22,12 @@ export default function Verse({
   const needsTruncation = limitLines > 0 && lines.length > limitLines
 
   return (
-    <section className="mb-6">
+    <section className="mb-8">
       <h2 className="text-sm text-muted font-medium uppercase tracking-widest mb-3 flex items-center gap-2">
         <span aria-hidden="true">📖</span> Daily Verse
       </h2>
       <p
-        className={`text-xl md:text-2xl leading-relaxed ${needsTruncation ? `line-clamp-${limitLines}` : ''}`}
+        className={`text-2xl md:text-3xl leading-relaxed ${needsTruncation ? `line-clamp-${limitLines}` : ''}`}
       >
         {text}
       </p>

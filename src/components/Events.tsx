@@ -13,7 +13,7 @@ export default function Events({ events, seeAllText = 'See All' }: EventsProps) 
   const hasMore = events.length > 5
 
   return (
-    <article className="bg-card rounded-lg border border-default p-5">
+    <article className="bg-card rounded-lg border border-default p-6">
       <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-4 flex items-center gap-2">
         <span aria-hidden="true">📅</span> Calendar
       </h3>
@@ -27,10 +27,10 @@ export default function Events({ events, seeAllText = 'See All' }: EventsProps) 
         })}
       </p>
 
-      <ul className="space-y-3">
+      <ul className="space-y-4">
         {displayEvents.map((event, index) => (
           <li key={`${event.time}-${index}`} className="flex items-baseline gap-4">
-            <span className="text-lg font-semibold w-16">{event.time}</span>
+            <span className="text-xl font-semibold w-20">{event.time}</span>
             <span>{event.title}</span>
           </li>
         ))}

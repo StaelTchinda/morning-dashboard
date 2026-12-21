@@ -37,8 +37,8 @@ export default function Clock({}: ClockProps) {
 
   return (
     <div className="flex flex-col items-baseline gap-1-5">
-      <div ref={dateRef} className="text-lg text-muted" aria-label="Current date"></div>
-      <div ref={timeRef} className="text-6xl font-bold tracking-tight mb-2">
+      <div ref={dateRef} className="text-xl text-muted" aria-label="Current date"></div>
+      <div ref={timeRef} className="text-6xl md:text-7xl font-bold tracking-tight mb-2">
         --:--
       </div>
     </div>

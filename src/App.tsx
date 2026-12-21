@@ -35,8 +35,8 @@ export default function App() {
   }, [])
 
   return (
-    <main className="min-h-screen p-6 md:p-8 flex flex-col">
-      <header className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+    <main className="min-h-screen p-8 md:p-10 flex flex-col">
+      <header className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10">
         <div>
           <Clock />
         </div>
@@ -46,7 +46,7 @@ export default function App() {
 
       <Verse verse={verse} />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <RoutineTimer />
         <Events events={CALENDAR_EVENTS} />
         <Transport />
