@@ -6,6 +6,6 @@ describe('Music component', () => {
   it('renders music placeholder', () => {
     render(<Music />)
     expect(screen.getByText('Music')).toBeDefined()
-    expect(screen.getByText(/Connect Spotify/i)).toBeDefined()
+    expect(screen.getByText(/Coming Soon/i)).toBeDefined()
   })
 })

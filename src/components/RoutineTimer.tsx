@@ -37,7 +37,6 @@ export default function RoutineTimer() {
       setRemainingSeconds((prev) => {
         if (prev > 1) return prev - 1
 
-        // move to next activity
         setCurrentIndex((idx) => {
           const next = idx + 1
           if (next >= ACTIVITY_ORDER.length) {
@@ -58,78 +57,65 @@ export default function RoutineTimer() {
     }
   }, [isRunning])
 
-  const start = () => setIsRunning(true)
-  const pause = () => setIsRunning(false)
-  const reset = () => {
-    setIsRunning(false)
-    setCurrentIndex(0)
-    setRemainingSeconds(ACTIVITY_CONFIG[ACTIVITY_ORDER[0]].seconds)
-  }
-  const next = () => {
-    const nextIndex = Math.min(currentIndex + 1, ACTIVITY_ORDER.length - 1)
-    setCurrentIndex(nextIndex)
-    setRemainingSeconds(ACTIVITY_CONFIG[ACTIVITY_ORDER[nextIndex]].seconds)
-    if (nextIndex === ACTIVITY_ORDER.length - 1 && currentIndex === ACTIVITY_ORDER.length - 1) {
-      setIsRunning(false)
-    }
-  }
-
+  const toggle = () => setIsRunning((v) => !v)
   const progressPct = ((currentConfig.seconds - remainingSeconds) / currentConfig.seconds) * 100
 
   return (
-    <div className="bg-card rounded-lg border border-default p-6">
-      <div className="flex items-center justify-between mb-4">
-      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-4 flex items-center gap-2">
+    <article className="bg-card rounded-lg border border-default p-6">
+      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-6 flex items-center gap-2">
         <span aria-hidden="true">⏰</span> Morning Routine
       </h3>
-      </div>
 
-      <div className="rounded-xl bg-zinc-50 dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 p-6 mb-5">
-        <div className="flex items-center gap-3 mb-2">
+      <div className="flex items-end justify-between gap-4 mb-5">
+        <div className="flex items-center gap-4 min-w-0">
           <span className="text-3xl" aria-hidden="true">{ACTIVITY_ICONS[currentKey]}</span>
-          <div>
-            <p className="text-sm tracking-wide text-zinc-500 dark:text-zinc-400">Current activity</p>
-            <p className="text-2xl font-semibold text-zinc-900 dark:text-zinc-100">{ACTIVITY_LABELS[currentKey]}</p>
+          <div className="min-w-0">
+            <p className="text-xs text-muted uppercase tracking-widest mb-1">Current</p>
+            <p className="text-xl font-semibold truncate">{ACTIVITY_LABELS[currentKey]}</p>
           </div>
         </div>
 
-        <div className="text-6xl font-bold tabular-nums tracking-tight text-zinc-900 dark:text-zinc-100 my-4">
-          {formatTime(remainingSeconds)}
-        </div>
-
-        <div className="h-2 bg-zinc-200 dark:bg-zinc-800 rounded-full overflow-hidden">
-          <div className="h-full bg-zinc-900 dark:bg-zinc-100 transition-all" style={{ width: `${progressPct}%` }} />
-        </div>
-
-        <div className="mt-5 flex flex-wrap gap-3">
-          {!isRunning ? (
-            <button type="button" onClick={start} className="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-medium">
-              Start
-            </button>
-          ) : (
-            <button type="button" onClick={pause} className="px-4 py-2 rounded-lg bg-zinc-900 text-white dark:bg-zinc-100 dark:text-zinc-900 font-medium">
-              Pause
-            </button>
-          )}
-          <button type="button" onClick={next} className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium">
-            Next
+        <div className="flex items-center gap-4 shrink-0">
+          <button
+            type="button"
+            onClick={toggle}
+            aria-label={isRunning ? 'Pause' : 'Start'}
+            className="inline-flex items-center justify-center h-11 w-11 rounded-full border border-default text-[hsl(var(--foreground))] hover:bg-muted transition-colors shrink-0"
+          >
+            {isRunning ? (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <rect x="6" y="5" width="3" height="14" rx="1" />
+                <rect x="15" y="5" width="3" height="14" rx="1" />
+              </svg>
+            ) : (
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M8 5.5v13l11-6.5L8 5.5z" />
+              </svg>
+            )}
           </button>
-          <button type="button" onClick={reset} className="px-4 py-2 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-800 dark:text-zinc-200 font-medium">
-            Reset
-          </button>
+          <div className="text-right">
+            <p className="mt-2 text-xs text-muted tabular-nums">{formatTime(totalRemaining)} left</p>
+            <p className="text-5xl md:text-6xl font-semibold tabular-nums leading-none">
+              {formatTime(remainingSeconds)}
+            </p>
+          </div>
         </div>
+      </div>
+
+      <div className="h-1.5 rounded-full bg-muted overflow-hidden mb-6">
+        <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${progressPct}%` }} />
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
         {ACTIVITY_ORDER.map((key, index) => {
-          const isActive = index === currentIndex
+          const isCurrent = index === currentIndex
           const isDone = index < currentIndex
           return (
             <div
               key={key}
               className={[
-                'rounded-lg border p-3',
-                isActive ? 'border-zinc-900 dark:border-zinc-100 bg-zinc-100 dark:bg-zinc-800' : 'border-zinc-200 dark:border-zinc-800',
+                'rounded-lg p-3',
+                isCurrent ? 'bg-zinc-100 dark:bg-zinc-800' : '',
                 isDone ? 'opacity-60' : '',
               ].join(' ')}
             >
@@ -144,6 +130,24 @@ export default function RoutineTimer() {
           )
         })}
       </div>
-    </div>
+            <div className="mt-5 flex gap-1.5" aria-label="Overall routine progress">
+        {ACTIVITY_ORDER.map((key, index) => {
+          const widthPct = (1 / ACTIVITY_ORDER.length) * 100
+          const isDone = index < currentIndex
+          const isCurrent = index === currentIndex
+          const fill = isDone ? 100 : isCurrent ? progressPct : 0
+          return (
+            <div
+              key={key}
+              className="h-1.5 rounded-full bg-muted overflow-hidden"
+              style={{ width: `${widthPct}%` }}
+              aria-hidden="true"
+            >
+              <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${fill}%` }} />
+            </div>
+          )
+        })}
+      </div>
+    </article>
   )
 }

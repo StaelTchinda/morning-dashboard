@@ -3,11 +3,11 @@ import { render, screen } from '@testing-library/react'
 import RoutineTimer from '../RoutineTimer'
 
 describe('RoutineTimer component', () => {
-  it('renders routine header and controls', () => {
+  it('renders routine header and a single play control', () => {
     render(<RoutineTimer />)
     expect(screen.getByText(/Morning Routine/i)).toBeDefined()
     expect(screen.getByRole('button', { name: /start/i })).toBeDefined()
-    expect(screen.getByRole('button', { name: /reset/i })).toBeDefined()
+    expect(screen.queryByRole('button', { name: /reset/i })).toBeNull()
   })
 
   it('shows first activity by default', () => {
