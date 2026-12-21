@@ -19,7 +19,7 @@ describe('Config module', () => {
     it('should have ACTIVITY_LABELS with user-friendly names', () => {
       expect(config.ACTIVITY_LABELS).toMatchObject({
         meditation: 'Meditation',
-        hygiene: 'Hygiene / Cleaning',
+        hygiene: 'Hygiene',
         dressing: 'Dressing',
         packing: 'Packing',
       })

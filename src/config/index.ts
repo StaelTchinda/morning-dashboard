@@ -18,7 +18,7 @@ export interface ActivityLabels {
 
 export const ACTIVITY_LABELS: ActivityLabels = {
   meditation: 'Meditation',
-  hygiene: 'Hygiene / Cleaning',
+  hygiene: 'Hygiene',
   dressing: 'Dressing',
   packing: 'Packing',
 }
