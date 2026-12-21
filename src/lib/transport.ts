@@ -85,16 +85,6 @@ function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number)
   return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a))
 }
 
-function getCurrentPosition(options?: PositionOptions): Promise<GeolocationPosition> {
-  return new Promise((resolve, reject) => {
-    if (!('geolocation' in navigator)) {
-      reject(new Error('Geolocation is not supported by this browser.'))
-      return
-    }
-    navigator.geolocation.getCurrentPosition(resolve, reject, options)
-  })
-}
-
 async function fetchJson<T>(url: string): Promise<T> {
   const res = await fetch(url, { headers: { Accept: 'application/json' } })
   if (!res.ok) throw new Error(`Transport request failed (${res.status})`)
@@ -145,17 +135,10 @@ export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}
   let stopsMeta: StopMeta[] = []
 
   if (stopIds.length === 0) {
-    let lat = options.lat
-    let lon = options.lon
-    if (lat === undefined || lon === undefined) {
-      const position = await getCurrentPosition({
-        enableHighAccuracy: false,
-        timeout: 10000,
-        maximumAge: 5 * 60 * 1000,
-      })
-      lat = position.coords.latitude
-      lon = position.coords.longitude
-    }
+    // Prefer explicit coordinates; otherwise fall back to Essen so the card
+    // never hangs on a slow/blocked browser geolocation prompt.
+    const lat = options.lat ?? 51.4556
+    const lon = options.lon ?? 7.0116
 
     const matches = await fetchJson<TransitousMatch[]>(
       `${API_BASE}/v1/reverse-geocode?place=${encodeURIComponent(`${lat},${lon}`)}&type=STOP&numResults=10`
