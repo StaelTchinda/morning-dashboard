@@ -1,8 +1,24 @@
+# Dependencies
 node_modules
+
+# Build output
 dist/
+
+# Backup files
 .gitignore.bak
+
+# Temp files
 *~
+
+# IDE configs
 .idea/
 .vscode/
+
+# Logs
 *.log
+
+# OS files
 .DS_Store
+
+# Lock file (optional, can be excluded)
+package-lock.json
