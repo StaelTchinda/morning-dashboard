@@ -28,7 +28,7 @@ interface RoutineTimerProps {
 export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: RoutineTimerProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState(activities[0]?.seconds ?? 0)
-  const [isRunning, setIsRunning] = useState(false)
+  const [isRunning, setIsRunning] = useState(true)
   const intervalRef = useRef<number | null>(null)
 
   const safeIndex = Math.min(currentIndex, Math.max(activities.length - 1, 0))
@@ -37,7 +37,7 @@ export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: Routin
   useEffect(() => {
     setCurrentIndex(0)
     setRemainingSeconds(activities[0]?.seconds ?? 0)
-    setIsRunning(false)
+    setIsRunning(true)
   }, [activities])
 
   const totalDuration = useMemo(() => activities.reduce((sum, a) => sum + a.seconds, 0), [activities])
