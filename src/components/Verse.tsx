@@ -25,13 +25,24 @@ export default function Verse({
     <section className="mb-8">
       <h2 className="text-sm text-muted font-medium uppercase tracking-widest mb-3 flex items-center gap-2">
         <span aria-hidden="true">📖</span> Daily Verse
+        <span className="normal-case tracking-normal font-normal">
+          ·{' '}
+          <a
+            href="https://ourmanna.com/"
+            target="_blank"
+            rel="noreferrer"
+            className="underline underline-offset-2 hover:text-[hsl(var(--foreground))]"
+          >
+            OurManna
+          </a>
+        </span>
       </h2>
       <p
         className={`text-2xl md:text-3xl leading-relaxed ${needsTruncation ? `line-clamp-${limitLines}` : ''}`}
       >
         {text}
       </p>
-      <p className="text-md mt-2 font-medium italic text-muted">
+      <p className="text-xl mt-4 font-medium italic text-muted">
         {ref}
       </p>
 

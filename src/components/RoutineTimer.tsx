@@ -1,37 +1,58 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER } from '../config'
 
+export interface RoutineActivity {
+  key: string
+  label: string
+  icon: string
+  seconds: number
+}
+
 function formatTime(seconds: number) {
   const m = Math.floor(seconds / 60)
   const s = seconds % 60
   return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`
 }
 
-export default function RoutineTimer() {
+const DEFAULT_ACTIVITIES: RoutineActivity[] = ACTIVITY_ORDER.map((key) => ({
+  key,
+  label: ACTIVITY_LABELS[key],
+  icon: ACTIVITY_ICONS[key],
+  seconds: ACTIVITY_CONFIG[key].seconds,
+}))
+
+interface RoutineTimerProps {
+  activities?: RoutineActivity[]
+}
+
+export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: RoutineTimerProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
-  const [remainingSeconds, setRemainingSeconds] = useState(ACTIVITY_CONFIG[ACTIVITY_ORDER[0]].seconds)
+  const [remainingSeconds, setRemainingSeconds] = useState(activities[0]?.seconds ?? 0)
   const [isRunning, setIsRunning] = useState(false)
   const intervalRef = useRef<number | null>(null)
 
-  const currentKey = ACTIVITY_ORDER[currentIndex]
-  const currentConfig = ACTIVITY_CONFIG[currentKey]
+  const safeIndex = Math.min(currentIndex, Math.max(activities.length - 1, 0))
+  const current = activities[safeIndex]
 
-  const totalDuration = useMemo(
-    () => ACTIVITY_ORDER.reduce((sum, key) => sum + ACTIVITY_CONFIG[key].seconds, 0),
-    []
-  )
+  useEffect(() => {
+    setCurrentIndex(0)
+    setRemainingSeconds(activities[0]?.seconds ?? 0)
+    setIsRunning(false)
+  }, [activities])
+
+  const totalDuration = useMemo(() => activities.reduce((sum, a) => sum + a.seconds, 0), [activities])
 
   const completedSeconds = useMemo(() => {
     let done = 0
-    for (let i = 0; i < currentIndex; i++) done += ACTIVITY_CONFIG[ACTIVITY_ORDER[i]].seconds
-    done += Math.max(0, currentConfig.seconds - remainingSeconds)
+    for (let i = 0; i < safeIndex; i++) done += activities[i].seconds
+    if (current) done += Math.max(0, current.seconds - remainingSeconds)
     return done
-  }, [currentIndex, currentConfig.seconds, remainingSeconds])
+  }, [activities, safeIndex, current, remainingSeconds])
 
   const totalRemaining = Math.max(0, totalDuration - completedSeconds)
 
   useEffect(() => {
-    if (!isRunning) return
+    if (!isRunning || !current) return
 
     intervalRef.current = window.setInterval(() => {
       setRemainingSeconds((prev) => {
@@ -39,12 +60,11 @@ export default function RoutineTimer() {
 
         setCurrentIndex((idx) => {
           const next = idx + 1
-          if (next >= ACTIVITY_ORDER.length) {
+          if (next >= activities.length) {
             setIsRunning(false)
             return idx
           }
-          const nextKey = ACTIVITY_ORDER[next]
-          setRemainingSeconds(ACTIVITY_CONFIG[nextKey].seconds)
+          setRemainingSeconds(activities[next].seconds)
           return next
         })
         return 0
@@ -55,10 +75,12 @@ export default function RoutineTimer() {
       if (intervalRef.current) window.clearInterval(intervalRef.current)
       intervalRef.current = null
     }
-  }, [isRunning])
+  }, [isRunning, activities, current])
+
+  if (!current) return null
 
   const toggle = () => setIsRunning((v) => !v)
-  const progressPct = ((currentConfig.seconds - remainingSeconds) / currentConfig.seconds) * 100
+  const progressPct = ((current.seconds - remainingSeconds) / current.seconds) * 100
 
   return (
     <article className="bg-card rounded-lg border border-default p-6">
@@ -68,10 +90,10 @@ export default function RoutineTimer() {
 
       <div className="flex items-end justify-between gap-4 mb-6">
         <div className="flex items-center gap-4 min-w-0">
-          <span className="text-3xl" aria-hidden="true">{ACTIVITY_ICONS[currentKey]}</span>
+          <span className="text-3xl" aria-hidden="true">{current.icon}</span>
           <div className="min-w-0">
             <p className="text-xs text-muted uppercase tracking-widest mb-1">Current</p>
-            <p className="text-xl font-semibold truncate">{ACTIVITY_LABELS[currentKey]}</p>
+            <p className="text-xl font-semibold truncate">{current.label}</p>
           </div>
         </div>
 
@@ -107,12 +129,12 @@ export default function RoutineTimer() {
       </div>
 
       <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        {ACTIVITY_ORDER.map((key, index) => {
-          const isCurrent = index === currentIndex
-          const isDone = index < currentIndex
+        {activities.map((activity, index) => {
+          const isCurrent = index === safeIndex
+          const isDone = index < safeIndex
           return (
             <div
-              key={key}
+              key={`${activity.key}-${index}`}
               className={[
                 'rounded-lg p-3',
                 isCurrent ? 'bg-zinc-100 dark:bg-zinc-800' : '',
@@ -120,25 +142,25 @@ export default function RoutineTimer() {
               ].join(' ')}
             >
               <div className="flex items-center gap-2 mb-1">
-                <span aria-hidden="true">{ACTIVITY_ICONS[key]}</span>
-                <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{ACTIVITY_LABELS[key]}</span>
+                <span aria-hidden="true">{activity.icon}</span>
+                <span className="text-sm font-medium text-zinc-900 dark:text-zinc-100">{activity.label}</span>
               </div>
               <div className="text-xs text-zinc-500 dark:text-zinc-400 tabular-nums">
-                {formatTime(ACTIVITY_CONFIG[key].seconds)}
+                {formatTime(activity.seconds)}
               </div>
             </div>
           )
         })}
       </div>
-            <div className="mt-6 flex gap-1.5" aria-label="Overall routine progress">
-        {ACTIVITY_ORDER.map((key, index) => {
-          const widthPct = (1 / ACTIVITY_ORDER.length) * 100
-          const isDone = index < currentIndex
-          const isCurrent = index === currentIndex
+      <div className="mt-6 flex gap-1.5" aria-label="Overall routine progress">
+        {activities.map((activity, index) => {
+          const widthPct = (1 / activities.length) * 100
+          const isDone = index < safeIndex
+          const isCurrent = index === safeIndex
           const fill = isDone ? 100 : isCurrent ? progressPct : 0
           return (
             <div
-              key={key}
+              key={`${activity.key}-bar-${index}`}
               className="h-1.5 rounded-full bg-muted overflow-hidden"
               style={{ width: `${widthPct}%` }}
               aria-hidden="true"

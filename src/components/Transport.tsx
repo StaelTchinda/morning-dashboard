@@ -1,18 +1,27 @@
 import { useEffect, useState } from 'react'
-import { TRANSPORT, type TransportRoute } from '../config'
-import { fetchNearbyDepartures } from '../lib/transport'
+import { TRANSPORT } from '../config'
+import { fetchNearbyDepartures, formatDepartureDisplay, type DepartureRoute } from '../lib/transport'
 
 interface TransportProps {
-  routes?: TransportRoute[]
+  routes?: DepartureRoute[]
   limit?: number
+  lat?: number
+  lon?: number
+  stops?: string[]
 }
 
-export default function Transport({ routes: routesProp, limit = 5 }: TransportProps) {
-  const [routes, setRoutes] = useState<TransportRoute[]>(routesProp ?? [])
+export default function Transport({ routes: routesProp, limit = 8, lat, lon, stops }: TransportProps) {
+  const [routes, setRoutes] = useState<DepartureRoute[]>(routesProp ?? [])
   const [station, setStation] = useState<string | null>(null)
   const [loading, setLoading] = useState(!routesProp)
   const [error, setError] = useState<string | null>(null)
   const [isLive, setIsLive] = useState(false)
+  const [now, setNow] = useState(Date.now())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(Date.now()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     if (routesProp) {
@@ -20,36 +29,41 @@ export default function Transport({ routes: routesProp, limit = 5 }: TransportPr
       setStation(null)
       setLoading(false)
       setError(null)
+      setIsLive(false)
       return
     }
 
     let cancelled = false
-    setLoading(true)
-    setError(null)
 
-    fetchNearbyDepartures(limit)
-      .then((result) => {
+    const load = async (showLoading: boolean) => {
+      if (showLoading) setLoading(true)
+      setError(null)
+      try {
+        const result = await fetchNearbyDepartures({ lat, lon, stops, limit, maxStops: 3, radiusMeters: 500 })
         if (cancelled) return
         setRoutes(result.routes)
         setStation(result.station)
         setIsLive(true)
         setLoading(false)
-      })
-      .catch((err: unknown) => {
+      } catch (err: unknown) {
         if (cancelled) return
         const message = err instanceof Error ? err.message : 'Could not load departures.'
-        // Fall back to static config so the card still shows useful info.
-        setRoutes(TRANSPORT)
+        setRoutes((prev) => (prev.length > 0 ? prev : (TRANSPORT as DepartureRoute[])))
         setStation(null)
         setIsLive(false)
         setError(message)
         setLoading(false)
-      })
+      }
+    }
+
+    void load(true)
+    const id = window.setInterval(() => void load(false), 30_000)
 
     return () => {
       cancelled = true
+      window.clearInterval(id)
     }
-  }, [routesProp, limit])
+  }, [routesProp, limit, lat, lon, JSON.stringify(stops ?? [])])
 
   return (
     <article className="bg-card rounded-lg border border-default p-6">
@@ -79,20 +93,23 @@ export default function Transport({ routes: routesProp, limit = 5 }: TransportPr
 
       {!loading && routes.length > 0 && (
         <ul className="space-y-4">
-          {routes.map((route, index) => (
-            <li key={`${route.line}-${route.time}-${index}`} className="flex items-center justify-between gap-4">
-              <div className="flex items-center gap-4 min-w-0">
-                <span className="text-sm text-muted" aria-hidden="true">{route.icon ?? '🚇'}</span>
-                <div className="flex flex-col">
-                  <span className="text-md font-semibold">{route.line} ➜ {route.destination}</span>
-                  <span className="text-sm text-muted">from <span>{route.station}</span></span>
+          {routes.map((route, index) => {
+            const time = route.departureTime ? formatDepartureDisplay(route.departureTime, now) : route.time
+            return (
+              <li key={`${route.line}-${route.station}-${route.departureTime ?? route.time}-${index}`} className="flex items-center justify-between gap-4">
+                <div className="flex items-center gap-4 min-w-0">
+                  <span className="text-sm text-muted" aria-hidden="true">{route.icon ?? '🚇'}</span>
+                  <div className="flex flex-col">
+                    <span className="text-md font-semibold">{route.line} ➜ {route.destination}</span>
+                    <span className="text-sm text-muted">from <span>{route.station}</span></span>
+                  </div>
                 </div>
-              </div>
-              <div className="text-xl text-right">
-                <div className="">{route.time}</div>
-              </div>
-            </li>
-          ))}
+                <div className="text-xl text-right">
+                  <div>{time}</div>
+                </div>
+              </li>
+            )
+          })}
         </ul>
       )}
 
