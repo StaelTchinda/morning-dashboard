@@ -1,6 +1,8 @@
-/.agents
-/ideas.txt
-/node_modules
-/package-lock.json
-/package.json
-/skills-lock.json
+node_modules
+dist/
+.gitignore.bak
+*~
+.idea/
+.vscode/
+*.log
+.DS_Store

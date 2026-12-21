@@ -1,0 +1,26 @@
+{
+  "name": "morning-dashboard",
+  "version": "1.0.0",
+  "description": "A minimal morning dashboard for starting your day with intention",
+  "main": "index.html",
+  "type": "module",
+  "scripts": {
+    "start": "npx http-server -p 8080",
+    "build": "mkdir -p dist && cp index.html dist/",
+    "deploy": "npm run build",
+    "preview": "npm start"
+  },
+  "keywords": [
+    "dashboard",
+    "morning",
+    "bible",
+    "routine",
+    "timer"
+  ],
+  "author": "",
+  "license": "MIT",
+  "files": [
+    "index.html",
+    "dist/"
+  ]
+}

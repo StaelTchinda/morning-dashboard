@@ -1,0 +1,8 @@
+# This is not a real config - placeholder for documentation
+# Actual config is in deploy.yml
+page_upstream: null
+gh-pages-project-name: null
+gh-pages-branch: main
+include-all-branches: false
+clobber-existing: true
+skip-if-no-github-token: false

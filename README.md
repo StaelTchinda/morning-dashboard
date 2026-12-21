@@ -128,3 +128,63 @@ See [LICENSE](./LICENSE) for details.
 ---
 
 Built for starting the day with intention. 🙏
+
+## Deployment to GitHub Pages
+
+### Setup (One-time)
+
+1. Initialize git repository (if not already):
+```bash
+git init
+git add .
+git commit -m "Initial commit: morning dashboard"
+```
+
+2. Create a personal access token on GitHub:
+- Go to GitHub Settings > Developer settings > Personal access tokens > Tokens (classic)
+- Create new token with `public_repo` scope
+
+3. Add token to GitHub Pages config:
+```bash
+# First, check current config
+npx gh-pages -l  # shows your login
+
+# Then deploy with token (replace YOUR_TOKEN_HERE)
+npm run deploy -- --token YOUR_TOKEN_HERE
+```
+
+Or for automatic deployment:
+1. Enable "Automatic Deployments" in GitHub Pages settings
+2. Set source to `main` branch
+
+### Automatic Deployment
+
+After enabling automatic deployments in GitHub Settings:
+
+1. Push to main branch:
+```bash
+git push origin main
+```
+
+2. GitHub will automatically deploy and you'll get a URL like:
+https://yourusername.github.io/morning-dashboard
+
+---
+
+## Project Structure
+
+```
+morning-dashboard/
+├── index.html          # Main dashboard (single file!)
+├── package.json        # NPM package config
+├── dist/              # Build output (generated)
+└── .github/
+    └── workflows/
+        └── deploy.yml # GitHub Pages automation
+```
+
+## Quick Reference
+
+- **Local development**: `npm start` → http://localhost:8080
+- **Build for deployment**: `npm run build`
+- **Deploy to GitHub Pages**: Push to `main` branch (automatic)

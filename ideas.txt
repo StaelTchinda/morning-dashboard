@@ -1,0 +1,16 @@
+I want to build a morning dashboard to start my daily routine.
+
+I first thought about which information I want like to have in my dashboard.
+
+Those include:
+
+- affirmation / truth of the day -> Bible verse
+- time
+- weather
+- calendar : which events do I have today, what do I gotta do
+- next public transport combinations to go where I gotta go
+- current time activity - part of my morning routine is to meditate, hygiene/cleaning, dressing, packing, leaving. I would like to have a timer, to know how much time I have left when in that activity. 
+- some music ?
+- goals/reminders on long term ? (not sure)
+
+I would like to have it shown on my fire tv stick in the morning, when my alarms rings.
