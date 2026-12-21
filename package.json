@@ -2,13 +2,34 @@
   "name": "morning-dashboard",
   "version": "1.0.0",
   "description": "A minimal morning dashboard for starting your day with intention",
-  "main": "index.html",
   "type": "module",
   "scripts": {
-    "start": "npx http-server -p 8080",
-    "build": "mkdir -p dist && cp index.html dist/",
-    "deploy": "npm run build",
-    "preview": "npm start"
+    "dev": "vite",
+    "build": "tsc && vite build",
+    "preview": "vite preview",
+    "test": "vitest",
+    "test:run": "vitest run",
+    "lint": "eslint src --ext ts,tsx"
+  },
+  "dependencies": {
+    "react": "^18.3.0",
+    "react-dom": "^18.3.0"
+  },
+  "devDependencies": {
+    "@testing-library/dom": "^10.0.0",
+    "@testing-library/jest-dom": "^8.0.0",
+    "@testing-library/react": "^16.0.0",
+    "@types/node": "^22.0.0",
+    "@types/react": "^18.3.0",
+    "@types/react-dom": "^18.3.0",
+    "@vitejs/plugin-react": "^4.3.0",
+    "autoprefixer": "^10.4.19",
+    "eslint": "^9.0.0",
+    "happy-dom": "^15.0.0",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.0",
+    "typescript": "~5.6.0",
+    "vitest": "^2.0.0"
   },
   "keywords": [
     "dashboard",
@@ -18,9 +39,5 @@
     "timer"
   ],
   "author": "",
-  "license": "MIT",
-  "files": [
-    "index.html",
-    "dist/"
-  ]
+  "license": "MIT"
 }
