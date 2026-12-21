@@ -52,7 +52,7 @@ export default function Transport({ routes: routesProp, limit = 5 }: TransportPr
   }, [routesProp, limit])
 
   return (
-    <article className="bg-card rounded-lg border border-default p-6">
+    <article className="bg-card rounded-lg border border-default p-5">
       <div className="flex items-start justify-between gap-4 mb-4">
         <h3 className="text-sm text-muted font-medium uppercase tracking-widest flex items-center gap-2">
           <span aria-hidden="true">🚌</span> Next Departures
@@ -78,13 +78,13 @@ export default function Transport({ routes: routesProp, limit = 5 }: TransportPr
       )}
 
       {!loading && routes.length > 0 && (
-        <ul className="space-y-4">
+        <ul className="space-y-3">
           {routes.map((route, index) => (
             <li key={`${route.line}-${route.time}-${index}`} className="flex items-center justify-between gap-4">
               <div className="flex items-center gap-4 min-w-0">
                 <span className="text-sm text-muted" aria-hidden="true">{route.icon ?? '🚇'}</span>
                 <div className="flex flex-col">
-                  <span className="text-lg font-semibold">{route.time}</span>
+                  <span className="text-base font-semibold">{route.time}</span>
                   <span className="text-sm text-muted">from <span>{route.station}</span></span>
                 </div>
               </div>

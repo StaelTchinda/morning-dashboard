@@ -41,7 +41,7 @@ export default function Weather({ config }: WeatherProps) {
         <p className="text-sm text-muted">{text.weather}</p>
 
         <div className="flex items-baseline gap-3">
-          <span className="text-5xl font-semibold">{temperature}°</span>
+          <span className="text-4xl font-semibold">{temperature}°</span>
           {feelsLike !== undefined && (
             <span className="text-base text-muted">
               {text.feelsLike} {feelsLike}°
@@ -53,7 +53,7 @@ export default function Weather({ config }: WeatherProps) {
       </div>
 
       <div className="flex flex-col items-end gap-3 shrink-0">
-        <div className="text-7xl" aria-label={condition}>
+        <div className="text-6xl" aria-label={condition}>
           {icon}
         </div>
 

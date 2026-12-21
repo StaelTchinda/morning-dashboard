@@ -61,12 +61,12 @@ export default function RoutineTimer() {
   const progressPct = ((currentConfig.seconds - remainingSeconds) / currentConfig.seconds) * 100
 
   return (
-    <article className="bg-card rounded-lg border border-default p-6">
-      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-6 flex items-center gap-2">
+    <article className="bg-card rounded-lg border border-default p-5">
+      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-5 flex items-center gap-2">
         <span aria-hidden="true">⏰</span> Morning Routine
       </h3>
 
-      <div className="flex items-end justify-between gap-4 mb-5">
+      <div className="flex items-end justify-between gap-4 mb-4">
         <div className="flex items-center gap-4 min-w-0">
           <span className="text-3xl" aria-hidden="true">{ACTIVITY_ICONS[currentKey]}</span>
           <div className="min-w-0">
@@ -95,7 +95,7 @@ export default function RoutineTimer() {
           </button>
           <div className="text-right">
             <p className="mt-2 text-xs text-muted tabular-nums">{formatTime(totalRemaining)} left</p>
-            <p className="text-5xl md:text-6xl font-semibold tabular-nums leading-none">
+            <p className="text-4xl md:text-5xl font-semibold tabular-nums leading-none">
               {formatTime(remainingSeconds)}
             </p>
           </div>
@@ -130,7 +130,7 @@ export default function RoutineTimer() {
           )
         })}
       </div>
-            <div className="mt-5 flex gap-1.5" aria-label="Overall routine progress">
+            <div className="mt-4 flex gap-1.5" aria-label="Overall routine progress">
         {ACTIVITY_ORDER.map((key, index) => {
           const widthPct = (1 / ACTIVITY_ORDER.length) * 100
           const isDone = index < currentIndex

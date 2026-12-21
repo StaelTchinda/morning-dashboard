@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react'
 import Clock from './components/Clock'
 import Events from './components/Events'
-import Music from './components/Music'
 import RoutineTimer from './components/RoutineTimer'
 import Transport from './components/Transport'
 import Verse from './components/Verse'
@@ -36,8 +35,8 @@ export default function App() {
   }, [])
 
   return (
-    <main className="flex flex-col min-h-screen p-8 md:p-12">
-      <header className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-12">
+    <main className="min-h-screen p-6 md:p-8 flex flex-col">
+      <header className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         <div>
           <Clock />
         </div>
@@ -47,16 +46,10 @@ export default function App() {
 
       <Verse verse={verse} />
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-12 flex-grow min-h-0">
-        <div className="flex flex-col gap-6">
-          <Events events={CALENDAR_EVENTS} />
-          <Transport />
-        </div>
-
-        <div className="flex flex-col gap-6 min-h-0">
-          <Music />
-          <RoutineTimer />
-        </div>
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+        <RoutineTimer />
+        <Events events={CALENDAR_EVENTS} />
+        <Transport />
       </div>
     </main>
   )
