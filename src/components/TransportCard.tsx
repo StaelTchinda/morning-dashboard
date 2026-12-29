@@ -230,7 +230,7 @@ export default function TransportCard({
 
       {referenceLabel && (
         <p className="mt-4 text-xs text-muted break-words">
-          <span className="font-medium">Reference:</span> {referenceLabel}
+          <span className="font-medium">Location:</span> {referenceLabel}
         </p>
       )}
 

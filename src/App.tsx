@@ -7,7 +7,7 @@ import Verse from './components/Verse'
 import Weather from './components/Weather'
 import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, WEATHER } from './config'
 import { fetchVerseOfTheDay } from '@/lib/bible'
-import { readAppParams, updateAppParams, type StopSelectionSource, type ThemeMode } from '@/lib/params'
+import { readAppParams, updateAppParams, type ThemeMode } from '@/lib/params'
 import { applyTheme, persistTheme, resolveInitialTheme } from '@/lib/theme'
 import { ESSEN_FALLBACK, getCurrentLocation, type LocationSource } from '@/lib/location'
 import { fetchWeatherConfig } from '@/lib/weather'
@@ -54,9 +54,6 @@ export default function App() {
   const [coords, setCoords] = useState(urlCoordinates)
   const [locationSource, setLocationSource] = useState<LocationSource>(urlCoordinates ? 'url' : 'fallback')
   const [stops, setStops] = useState<string[]>(params.stops)
-  const [stopSelectionSource, setStopSelectionSource] = useState<StopSelectionSource>(
-    params.stopSource ?? (params.stops.length > 0 ? 'selected' : 'nearby')
-  )
   const [directions, setDirections] = useState<string[]>(params.directions)
 
   useEffect(() => {
@@ -124,14 +121,12 @@ export default function App() {
   const handleStopsResolved = (resolved: string[]) => {
     if (!resolved || resolved.length === 0) return
     setStops(resolved)
-    setStopSelectionSource('nearby')
     updateAppParams({ stops: resolved, stopSource: 'nearby' })
   }
 
   const handleStopsChange = (next: string[]) => {
     setStops(next)
     const source = next.length > 0 ? 'selected' : 'nearby'
-    setStopSelectionSource(source)
     updateAppParams({ stops: next, stopSource: source })
   }
 
@@ -181,7 +176,6 @@ export default function App() {
           lat={coords?.latitude ?? ESSEN_FALLBACK.latitude}
           lon={coords?.longitude ?? ESSEN_FALLBACK.longitude}
           locationSource={locationSource}
-          stopSelectionSource={stopSelectionSource}
           stops={stops}
           directions={directions}
           onStopsResolved={handleStopsResolved}

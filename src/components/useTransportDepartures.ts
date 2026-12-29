@@ -81,14 +81,20 @@ export function useTransportDepartures({
         if (cancelled) return
 
         setRoutes(result.routes)
-        setStopMeta((prev) =>
-          (result.stops ?? []).map((s) => {
+        setStopMeta((prev) => {
+          const nextStops = (result.stops ?? []).map((s) => {
             const prevMatch = prev.find((p) => p.id === s.id)
             const keepPrevName = prevMatch?.name && prevMatch.name !== prevMatch.id ? prevMatch.name : undefined
             const name = s.name && s.name !== s.id ? s.name : (keepPrevName ?? s.name)
             return { ...s, name }
           })
-        )
+          if (!stops?.length) return nextStops
+
+          // Selected-stop requests only return checked stops; keep nearby options available for re-selection.
+          const merged = new Map(prev.map((stop) => [stop.id, stop]))
+          for (const stop of nextStops) merged.set(stop.id, stop)
+          return Array.from(merged.values())
+        })
         setIsLive(true)
         setLoading(false)
 

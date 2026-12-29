@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from 'vitest'
 import { fireEvent, render, screen } from '@testing-library/react'
 import Transport, { formatTransportReference } from '../Transport'
 import TransportCard from '../TransportCard'
-import type { StopOption } from '../../lib/transport'
 
 describe('Transport component', () => {
   const routes = [
@@ -55,42 +54,19 @@ describe('Transport component', () => {
     expect(onStopsChange).toHaveBeenCalledWith(stopIds)
   })
 
-  it('explains which coordinates and location source are used for nearby departures', () => {
-    const stopOptions: StopOption[] = [
-      { id: 'station-1', name: 'Friedrich-Lange-Str.', stopIds: ['station-1:1:3'] },
-    ]
-
+  it('shows only the location as the live departure reference', () => {
     expect(formatTransportReference({
-      stopOptions,
-      selectedStopIds: [],
       lat: 51.475,
       lon: 6.981,
       locationSource: 'browser',
-      stopSelectionSource: 'nearby',
       isStatic: false,
-    })).toBe('Nearby search around browser location (51.47500, 6.98100). Stops: Friedrich-Lange-Str.')
-  })
-
-  it('retains the nearby-search reference after resolved stops are saved', () => {
-    const stopOptions: StopOption[] = [
-      { id: 'station-1', name: 'Friedrich-Lange-Str.', stopIds: ['station-1:1:3'] },
-    ]
-
-    expect(formatTransportReference({
-      stopOptions,
-      selectedStopIds: ['station-1:1:3'],
-      lat: 51.475,
-      lon: 6.981,
-      locationSource: 'browser',
-      stopSelectionSource: 'nearby',
-      isStatic: false,
-    })).toBe('Stops resolved around browser location (51.47500, 6.98100): Friedrich-Lange-Str.')
+    })).toBe('Browser location (51.47500, 6.98100)')
   })
 
   it('renders the departure reference on the card', () => {
     render(
       <TransportCard
-        referenceLabel="Selected stops: Friedrich-Lange-Str."
+        referenceLabel="Browser location (51.47500, 6.98100)"
         departures={[]}
         loading={false}
         error={null}
@@ -105,7 +81,7 @@ describe('Transport component', () => {
       />
     )
 
-    expect(screen.getByText('Selected stops: Friedrich-Lange-Str.')).toBeDefined()
-    expect(screen.getByText('Reference:')).toBeDefined()
+    expect(screen.getByText('Browser location (51.47500, 6.98100)')).toBeDefined()
+    expect(screen.getByText('Location:')).toBeDefined()
   })
 })

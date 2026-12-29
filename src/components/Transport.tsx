@@ -7,11 +7,9 @@ import {
   getAvailableDirections,
   parseDirectionToken,
   pruneDirections,
-  type StopOption,
   type Departure,
 } from '../lib/transport'
 import { ESSEN_FALLBACK, type LocationSource } from '../lib/location'
-import type { StopSelectionSource } from '../lib/params'
 import { useTransportDepartures } from './useTransportDepartures'
 import TransportCard, {
   type TransportCardDeparture,
@@ -26,7 +24,6 @@ interface TransportProps {
   lat?: number
   lon?: number
   locationSource?: LocationSource
-  stopSelectionSource?: StopSelectionSource
   stops?: string[]
   directions?: string[]
   onStopsResolved?: (stopIds: string[]) => void
@@ -37,28 +34,22 @@ interface TransportProps {
 const EMPTY: string[] = []
 
 export interface TransportReferenceInput {
-  stopOptions: StopOption[]
-  selectedStopIds: string[]
   lat?: number
   lon?: number
   locationSource: LocationSource
-  stopSelectionSource: StopSelectionSource
   isStatic: boolean
 }
 
 export function formatTransportReference({
-  stopOptions,
-  selectedStopIds,
   lat,
   lon,
   locationSource,
-  stopSelectionSource,
   isStatic,
 }: TransportReferenceInput): string | null {
   if (isStatic) return null
 
   const sourceNames: Record<LocationSource, string> = {
-    browser: 'browser location',
+    browser: 'Browser location',
     fallback: 'Essen fallback',
     url: 'URL coordinates',
   }
@@ -69,23 +60,7 @@ export function formatTransportReference({
       ? ` (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`
       : ''
 
-  if (selectedStopIds.length > 0) {
-    const selected = new Set(selectedStopIds)
-    const names = stopOptions
-      .filter((option) => option.stopIds.some((id) => selected.has(id)))
-      .map((option) => formatStopLabel(option, stopOptions))
-    const stopNames = names.length > 0 ? names.join(', ') : selectedStopIds.join(', ')
-
-    if (stopSelectionSource === 'nearby') {
-      return `Stops resolved around ${sourceNames[locationSource]}${coordinates}: ${stopNames}`
-    }
-
-    return `Selected stops: ${stopNames}`
-  }
-
-  const stopNames = stopOptions.map((option) => formatStopLabel(option, stopOptions))
-
-  return `Nearby search around ${sourceNames[locationSource]}${coordinates}${stopNames.length > 0 ? `. Stops: ${stopNames.join(', ')}` : ''}`
+  return `${sourceNames[locationSource]}${coordinates}`
 }
 
 function toCardDepartures(routes: Departure[], now: number): TransportCardDeparture[] {
@@ -112,7 +87,6 @@ export default function Transport({
   lat,
   lon,
   locationSource = 'fallback',
-  stopSelectionSource,
   stops = EMPTY,
   directions = EMPTY,
   onStopsResolved,
@@ -131,8 +105,6 @@ export default function Transport({
 
   // Stops are primary.
   const activeStopIds = stops
-  const activeStopSelectionSource =
-    stopSelectionSource ?? (activeStopIds.length > 0 ? 'selected' : 'nearby')
 
   const stopOptions = useMemo(
     () => buildStopOptions({ stopMeta, routes, pinnedStopIds: activeStopIds }),
@@ -180,15 +152,12 @@ export default function Transport({
   const departures = useMemo(() => toCardDepartures(visibleRoutes, now), [visibleRoutes, now])
   const referenceLabel = useMemo(
     () => formatTransportReference({
-      stopOptions,
-      selectedStopIds: activeStopIds,
       lat,
       lon,
       locationSource,
-      stopSelectionSource: activeStopSelectionSource,
       isStatic: !!routesProp,
     }),
-    [stopOptions, activeStopIds, lat, lon, locationSource, activeStopSelectionSource, routesProp]
+    [lat, lon, locationSource, routesProp]
   )
 
   const handleApply = ({ stopIds, directions: nextDirections }: TransportSelection) => {

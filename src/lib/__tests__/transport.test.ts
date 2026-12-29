@@ -4,6 +4,7 @@ import {
   getAvailableDirections,
   pruneDirections,
   filterDeparturesByDirections,
+  fetchNearbyDepartures,
   formatStopLabel,
 } from '../transport'
 
@@ -19,6 +20,7 @@ describe('transport selection helpers', () => {
       { id: 's2', name: 's2', stopIds: ['s2'] },
     ])
   })
+
   it('groups platform stop IDs into one station option', () => {
     const stationId = 'de-DELFI_de:05113:9240'
     const stopIds = [`${stationId}:1:3`, `${stationId}:2:1`, `${stationId}:2:2`]
@@ -48,7 +50,6 @@ describe('transport selection helpers', () => {
     expect(formatStopLabel(options[0], options)).not.toBe(formatStopLabel(options[1], options))
   })
 
-
   it('limits directions to active stops (stops are primary)', () => {
     const routes = [
       { line: 'U11', destination: 'Buerer Str.', time: '08:00', station: 'A', stopId: 's1' },
@@ -57,6 +58,7 @@ describe('transport selection helpers', () => {
     expect(getAvailableDirections(routes, ['s1'])).toEqual(['U11=>Buerer Str.'])
     expect(getAvailableDirections(routes, ['s2'])).toEqual(['RE14=>Essen Hbf'])
   })
+
   it('includes departures from any platform in a selected station', () => {
     const stationId = 'de-DELFI_de:05113:9240'
     const routes = [
@@ -71,7 +73,6 @@ describe('transport selection helpers', () => {
     ])
   })
 
-
   it('prunes directions that are not valid for selected stops', () => {
     const available = ['U11=>Buerer Str.']
     expect(pruneDirections(['U11=>Buerer Str.', 'RE14=>Essen Hbf'], available)).toEqual(['U11=>Buerer Str.'])
@@ -84,4 +85,60 @@ describe('transport selection helpers', () => {
     ]
     expect(filterDeparturesByDirections(routes, ['RE14=>Essen Hbf']).map((r) => r.line)).toEqual(['RE14'])
   })
+})
+
+describe('fetchNearbyDepartures - nearby stop selection (real API)', () => {
+  // Lehrstraße 20, 45356 Essen (geocoded)
+  const LEHRSTRASSE_20 = { lat: 51.4750074, lon: 6.9812231 }
+
+  it(
+    'finds Friedrich-Lange-Str, Bocholder Str, and Bergeborbeck Hbf for Lehrstraße 20, Essen',
+    async () => {
+      const result = await fetchNearbyDepartures({
+        lat: LEHRSTRASSE_20.lat,
+        lon: LEHRSTRASSE_20.lon,
+        maxStops: 10,
+        radiusMeters: 1500,
+      })
+
+      const names = result.stops.map((s) => s.name)
+      console.log('Resolved stops:', result.stops)
+
+      expect(names.some((n) => /Friedrich-Lange-Str/i.test(n))).toBe(true)
+      expect(names.some((n) => /Bocholder Str/i.test(n))).toBe(true)
+      expect(names.some((n) => /Bergeborbeck.*(Bf|Hbf|Bahnhof)/i.test(n))).toBe(true)
+    },
+    20000
+  )
+
+  it(
+    'does not return duplicate physical stops for the same station',
+    async () => {
+      const result = await fetchNearbyDepartures({
+        lat: LEHRSTRASSE_20.lat,
+        lon: LEHRSTRASSE_20.lon,
+        maxStops: 10,
+        radiusMeters: 1500,
+      })
+
+      const options = buildStopOptions({
+        stopMeta: result.stops,
+        routes: result.routes,
+        pinnedStopIds: result.stopIds,
+      })
+      const names = options.map((option) => option.name)
+      console.log('Resolved stations:', options)
+
+      // Same physical station should not appear multiple times (e.g. parent + platform).
+      const bergeborbeck = names.filter((n) => /bergeborbeck/i.test(n))
+      expect(bergeborbeck.length).toBeLessThanOrEqual(1)
+
+      const bocholder = names.filter((n) => /bocholder/i.test(n))
+      expect(bocholder.length).toBeLessThanOrEqual(1)
+
+      const friedrichLange = names.filter((n) => /friedrich-lange/i.test(n))
+      expect(friedrichLange.length).toBeLessThanOrEqual(1)
+    },
+    20000
+  )
 })
