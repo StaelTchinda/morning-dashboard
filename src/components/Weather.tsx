@@ -26,7 +26,7 @@ export default function Weather({ config }: WeatherProps) {
     windSpeed,
     windUnit = 'km/h',
     windIcon = '💨',
-    locationName = 'Essen',
+    locationName,
   } = config
 
   const text = {
