@@ -37,15 +37,14 @@ export default function Weather({ config }: WeatherProps) {
   }
 
   return (
-    // <div className="bg-card rounded-lg border p-6 flex items-center justify-between gap-6 shadow-sm">
-    <div className="bg-card rounded-lg border border-default p-6 flex items-center justify-between gap-6 shadow-sm">
-      <div className="flex flex-col gap-1.5">
+    <div className="bg-card rounded-lg border border-default p-6 flex flex-col gap-3 shadow-sm">
+      <div className="flex items-baseline justify-between gap-4">
         <p className="text-sm text-muted">
           <span className="uppercase" aria-label={text.weather}>
             {text.weather}{' '}
           </span>
-          <span className="mt-4 text-xs text-dimmed font-thin">
-            from {' '}
+          <span className="text-xs text-dimmed font-thin">
+            from{' '}
             <a
               href="https://open-meteo.com/"
               target="_blank"
@@ -56,6 +55,12 @@ export default function Weather({ config }: WeatherProps) {
             </a>
           </span>
         </p>
+        {locationName && (
+          <p className="text-sm text-muted shrink-0">📍 {locationName}</p>
+        )}
+      </div>
+
+      <div className="flex items-center justify-between gap-4">
         <div className="flex items-baseline gap-3">
           <span className="text-5xl font-semibold">{temperature}°</span>
           {feelsLike !== undefined && (
@@ -64,25 +69,18 @@ export default function Weather({ config }: WeatherProps) {
             </span>
           )}
         </div>
-
-        <p className="text-lg">{condition}</p>
-      </div>
-
-      <div className="flex flex-col items-end gap-3 shrink-0">
-        {locationName && (
-          <p className="text-sm text-muted">
-            📍 {locationName}
-          </p>
-        )}
-        <div className="text-7xl" aria-label={condition}>
+        <div className="text-7xl shrink-0" aria-label={condition}>
           {icon}
         </div>
+      </div>
 
-        <div className="flex flex-row items-end gap-3 shrink-0">
+      <div className="flex items-center justify-between gap-4">
+        <p className="text-lg">{condition}</p>
+        <div className="flex flex-row items-center gap-3 shrink-0">
           {rainChance > 0 && (
             <div
               className="flex items-center gap-1.5 text-sm text-muted"
-              aria-label={`${text.wind} ${windSpeed} ${windUnit}`}
+              aria-label={`${rainChance}% ${text.rain}`}
             >
               <span>{rainIcon}</span>
               <span>

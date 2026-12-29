@@ -28,3 +28,23 @@ export function getCurrentLocation(
     )
   })
 }
+
+export async function reverseGeocode(
+  latitude: number,
+  longitude: number
+): Promise<string | undefined> {
+  try {
+    const params = new URLSearchParams({
+      latitude: String(latitude),
+      longitude: String(longitude),
+      localityLanguage: 'en',
+    })
+    const res = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?${params}`)
+    if (!res.ok) return undefined
+    const data = await res.json()
+    const name = data.city || data.locality || data.principalSubdivision
+    return typeof name === 'string' && name.trim() ? name : undefined
+  } catch {
+    return undefined
+  }
+}

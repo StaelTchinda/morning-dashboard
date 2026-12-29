@@ -1,4 +1,4 @@
-import { getCurrentLocation } from './location'
+import { getCurrentLocation, reverseGeocode } from './location'
 
 export interface WeatherConfig {
   temperature: number
@@ -8,6 +8,7 @@ export interface WeatherConfig {
   feelsLike?: number
   windSpeed?: number
   windUnit?: string
+  locationName?: string
 }
 
 const WMO_MAP: Record<number, { condition: string; icon: string }> = {
@@ -49,10 +50,13 @@ export async function fetchWeatherConfig(
         temperature_unit: unit,
         timezone: 'auto',
         forecast_days: '1',
-                wind_speed_unit: 'kmh',
+        wind_speed_unit: 'kmh',
     });
 
-    const res = await fetch(`https://api.open-meteo.com/v1/forecast?${params}`);
+    const [res, locationName] = await Promise.all([
+        fetch(`https://api.open-meteo.com/v1/forecast?${params}`),
+        reverseGeocode(latitude, longitude),
+    ]);
     if (!res.ok) {
         throw new Error(`Open-Meteo request failed: ${res.status}`);
     }
@@ -75,5 +79,6 @@ export async function fetchWeatherConfig(
         condition: mapped.condition,
         icon: mapped.icon,
         rainChance,
+        locationName,
     };
 }
