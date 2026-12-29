@@ -5,10 +5,10 @@ describe('Config module', () => {
   describe('Activity configuration', () => {
     it('should have ACTIVITY_CONFIG with correct durations in seconds', () => {
       expect(config.ACTIVITY_CONFIG).toMatchObject({
-        meditation: { seconds: 600 }, // 10 minutes
+        meditation: { seconds: 3600 }, // 60 minutes
         hygiene: { seconds: 900 }, // 15 minutes
-        dressing: { seconds: 1200 }, // 20 minutes
-        packing: { seconds: 600 }, // 10 minutes
+        dressing: { seconds: 300 }, // 5 minutes
+        packing: { seconds: 300 }, // 5 minutes
       })
     })
 
@@ -39,7 +39,7 @@ describe('Config module', () => {
       const activityKey = config.ACTIVITY_ORDER[currentIndex]
       
       expect(activityKey).toBe('meditation')
-      expect(config.ACTIVITY_CONFIG[activityKey].seconds).toBe(600)
+      expect(config.ACTIVITY_CONFIG[activityKey].seconds).toBe(3600)
       expect(config.ACTIVITY_LABELS[activityKey]).toBe('Meditation')
       expect(config.ACTIVITY_ICONS[activityKey]).toBe('🧘')
     })
