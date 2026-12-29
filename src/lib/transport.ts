@@ -1,13 +1,11 @@
 import type { TransportRoute } from '../config'
 
-export type { TransportRoute }
-
-export interface DepartureRoute extends TransportRoute {
+export interface Departure extends TransportRoute {
   departureTime?: string
   stopId?: string
 }
 
-type TransitousMatch = {
+interface TransitousMatch {
   type: string
   name: string
   id: string
@@ -15,7 +13,7 @@ type TransitousMatch = {
   lon: number
 }
 
-type TransitousStopTime = {
+interface TransitousStopTime {
   place: {
     name: string
     stopId?: string
@@ -29,7 +27,7 @@ type TransitousStopTime = {
   tripTo?: { name?: string }
 }
 
-type TransitousStopTimesResponse = {
+interface TransitousStopTimesResponse {
   stopTimes: TransitousStopTime[]
 }
 
@@ -62,19 +60,19 @@ const MODE_ICONS: Record<string, string> = {
   OTHER: '🚍',
 }
 
-function iconForMode(mode?: string) {
+function iconForMode(mode?: string): string {
   if (!mode) return '🚍'
   return MODE_ICONS[mode] ?? '🚍'
 }
 
-function formatDepartureTime(iso?: string) {
+function formatDepartureTime(iso?: string): string {
   if (!iso) return '--:--'
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return '--:--'
   return date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })
 }
 
-function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number) {
+function haversineMeters(lat1: number, lon1: number, lat2: number, lon2: number): number {
   const toRad = (v: number) => (v * Math.PI) / 180
   const R = 6371000
   const dLat = toRad(lat2 - lat1)
@@ -91,22 +89,24 @@ async function fetchJson<T>(url: string): Promise<T> {
   return (await res.json()) as T
 }
 
-async function fetchStopDepartures(stopId: string, n: number): Promise<DepartureRoute[]> {
+async function fetchStopTimes(stopId: string, limit: number): Promise<TransitousStopTime[]> {
   const data = await fetchJson<TransitousStopTimesResponse>(
-    `${API_BASE}/v6/stoptimes?stopId=${encodeURIComponent(stopId)}&n=${n}&exactRadius=false`
+    `${API_BASE}/v6/stoptimes?stopId=${encodeURIComponent(stopId)}&n=${limit}&exactRadius=false`
   )
-  return (data.stopTimes ?? []).map((st) => {
-    const departureTime = st.place?.departure ?? st.place?.scheduledDeparture
-    return {
-      line: st.routeShortName || st.displayName || 'Transit',
-      destination: st.headsign || st.tripTo?.name || 'Unknown destination',
-      station: st.place?.name || stopId,
-      time: formatDepartureTime(departureTime),
-      icon: iconForMode(st.mode),
-      departureTime,
-      stopId: st.place?.stopId ?? stopId,
-    }
-  })
+  return data.stopTimes ?? []
+}
+
+function toDeparture(stopTime: TransitousStopTime, requestedStopId: string): Departure {
+  const departureTime = stopTime.place?.departure ?? stopTime.place?.scheduledDeparture
+  return {
+    line: stopTime.routeShortName || stopTime.displayName || 'Transit',
+    destination: stopTime.headsign || stopTime.tripTo?.name || 'Unknown destination',
+    station: stopTime.place?.name || requestedStopId,
+    time: formatDepartureTime(departureTime),
+    icon: iconForMode(stopTime.mode),
+    departureTime,
+    stopId: stopTime.place?.stopId ?? requestedStopId,
+  }
 }
 
 export interface FetchDeparturesOptions {
@@ -118,20 +118,25 @@ export interface FetchDeparturesOptions {
   radiusMeters?: number
 }
 
-export interface StopMeta { id: string; name: string }
+export interface StopMeta {
+  id: string
+  name: string
+}
 
-export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}): Promise<{
-  station: string
-  routes: DepartureRoute[]
+export interface FetchNearbyDeparturesResult {
+  routes: Departure[]
   stopIds: string[]
   stops: StopMeta[]
-}> {
+}
+
+export async function fetchNearbyDepartures(
+  options: FetchDeparturesOptions = {}
+): Promise<FetchNearbyDeparturesResult> {
   const limit = options.limit ?? 8
   const maxStops = options.maxStops ?? 3
   const radiusMeters = options.radiusMeters ?? 500
 
   let stopIds: string[] = options.stops?.filter(Boolean) ?? []
-  let stationLabel = ''
   let stopsMeta: StopMeta[] = []
 
   if (stopIds.length === 0) {
@@ -154,16 +159,21 @@ export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}
 
     stopIds = chosen.map((m) => m.id)
     stopsMeta = chosen.map((m) => ({ id: m.id, name: m.name }))
-    stationLabel = chosen.length === 1 ? chosen[0].name : `${chosen.length} nearby stops`
   } else {
-    stationLabel = stopIds.length === 1 ? 'Selected stop' : `${stopIds.length} selected stops`
     stopsMeta = stopIds.map((id) => ({ id, name: id }))
   }
 
-  const results = await Promise.allSettled(stopIds.map((id) => fetchStopDepartures(id, limit)))
-  const routes: DepartureRoute[] = []
-  for (const r of results) {
-    if (r.status === 'fulfilled') routes.push(...r.value)
+  const results = await Promise.allSettled(
+    stopIds.map(async (stopId) => ({
+      stopId,
+      stopTimes: await fetchStopTimes(stopId, limit),
+    }))
+  )
+  const routes: Departure[] = []
+  for (const result of results) {
+    if (result.status === 'fulfilled') {
+      routes.push(...result.value.stopTimes.map((stopTime) => toDeparture(stopTime, result.value.stopId)))
+    }
   }
 
   const now = Date.now()
@@ -187,17 +197,17 @@ export async function fetchNearbyDepartures(options: FetchDeparturesOptions = {}
     })
     .slice(0, limit)
 
-  // If we used pinned stops, prefer the actual stop name from results.
-  if (stopIds.length === 1 && merged[0]?.station) stationLabel = merged[0].station
-
   // Fill in names from fetched results when available.
   const nameById = new Map<string, string>()
   for (const r of routes) {
-    if (r.stopId && r.station) nameById.set(r.stopId, r.station)
+    if (r.stopId && r.station) nameById.set(stationGroupId(r.stopId), r.station)
   }
-  stopsMeta = stopIds.map((id) => ({ id, name: nameById.get(id) ?? stopsMeta.find((s) => s.id === id)?.name ?? id }))
+  stopsMeta = stopIds.map((id) => ({
+    id,
+    name: nameById.get(stationGroupId(id)) ?? stopsMeta.find((stop) => stop.id === id)?.name ?? id,
+  }))
 
-  return { station: stationLabel, routes: merged, stopIds, stops: stopsMeta }
+  return { routes: merged, stopIds, stops: stopsMeta }
 }
 
 export function formatDepartureDisplay(departureTime: string | undefined, nowMs = Date.now()): string {
@@ -210,22 +220,25 @@ export function formatDepartureDisplay(departureTime: string | undefined, nowMs 
   return formatDepartureTime(departureTime)
 }
 
-export function directionToken(route: Pick<DepartureRoute, 'line' | 'destination'>) {
+export function directionToken(route: Pick<Departure, 'line' | 'destination'>): string {
   return `${route.line}=>${route.destination}`
 }
 
-export function parseDirectionToken(token: string) {
+export function parseDirectionToken(token: string): { line: string; destination: string } {
   const idx = token.indexOf('=>')
   if (idx === -1) return { line: '', destination: token }
   return { line: token.slice(0, idx), destination: token.slice(idx + 2) }
 }
 
-export function getAvailableDirections(routes: DepartureRoute[], activeStopIds?: string[]) {
-  const active = activeStopIds && activeStopIds.length > 0 ? new Set(activeStopIds) : null
+export function getAvailableDirections(routes: Departure[], activeStopIds?: string[]): string[] {
+  const active =
+    activeStopIds && activeStopIds.length > 0
+      ? new Set(activeStopIds.map(stationGroupId))
+      : null
   const seen = new Set<string>()
   const list: string[] = []
   for (const r of routes) {
-    if (active && r.stopId && !active.has(r.stopId)) continue
+    if (active && r.stopId && !active.has(stationGroupId(r.stopId))) continue
     if (active && !r.stopId) continue
     const token = directionToken(r)
     if (!seen.has(token)) {
@@ -236,12 +249,12 @@ export function getAvailableDirections(routes: DepartureRoute[], activeStopIds?:
   return list
 }
 
-export function pruneDirections(selectedDirections: string[], availableDirections: string[]) {
+export function pruneDirections(selectedDirections: string[], availableDirections: string[]): string[] {
   const available = new Set(availableDirections)
   return selectedDirections.filter((d) => available.has(d))
 }
 
-export function filterDeparturesByDirections(routes: DepartureRoute[], selectedDirections: string[]) {
+export function filterDeparturesByDirections(routes: Departure[], selectedDirections: string[]): Departure[] {
   if (selectedDirections.length === 0) return routes
   return routes.filter((route) => {
     return selectedDirections.some((token) => {
@@ -256,56 +269,75 @@ export function filterDeparturesByDirections(routes: DepartureRoute[], selectedD
 export interface StopOption {
   id: string
   name: string
+  stopIds: string[]
 }
 
-export function buildStopOptions(input: {
+export interface BuildStopOptionsInput {
   stopMeta: StopMeta[]
-  routes: DepartureRoute[]
+  routes: Departure[]
   pinnedStopIds: string[]
-}): StopOption[] {
-  const byId = new Map<string, string>()
+}
 
-  const upsert = (id: string, name?: string) => {
-    if (!id) return
-    const existing = byId.get(id)
-    const cleanName = name && name !== id ? name : undefined
+export function buildStopOptions(input: BuildStopOptionsInput): StopOption[] {
+  const byStationId = new Map<string, StopOption>()
+
+  const upsert = (stopId: string, name?: string) => {
+    if (!stopId) return
+    const stationId = stationGroupId(stopId)
+    const existing = byStationId.get(stationId)
+    const cleanName = name && name !== stopId ? name : undefined
     if (!existing) {
-      byId.set(id, cleanName ?? id)
+      byStationId.set(stationId, {
+        id: stationId,
+        name: cleanName ?? stopId,
+        stopIds: [stopId],
+      })
       return
     }
-    // Upgrade ID-only label to a real name.
-    if (existing === id && cleanName) byId.set(id, cleanName)
+
+    if (!existing.stopIds.includes(stopId)) existing.stopIds.push(stopId)
+    if ((existing.name === existing.id || existing.stopIds.includes(existing.name)) && cleanName) {
+      existing.name = cleanName
+    }
   }
 
-  for (const s of input.stopMeta) upsert(s.id, s.name)
-  for (const r of input.routes) if (r.stopId) upsert(r.stopId, r.station)
-  for (const id of input.pinnedStopIds) upsert(id, byId.get(id))
+  for (const stop of input.stopMeta) upsert(stop.id, stop.name)
+  for (const route of input.routes) if (route.stopId) upsert(route.stopId, route.station)
+  for (const stopId of input.pinnedStopIds) upsert(stopId, byStationId.get(stationGroupId(stopId))?.name)
 
   // Preserve pinned order first, then discovered.
   const ordered: StopOption[] = []
   const seen = new Set<string>()
-  for (const id of input.pinnedStopIds) {
-    if (!id || seen.has(id)) continue
-    seen.add(id)
-    ordered.push({ id, name: byId.get(id) ?? id })
+  for (const stopId of input.pinnedStopIds) {
+    const stationId = stationGroupId(stopId)
+    const option = byStationId.get(stationId)
+    if (!option || seen.has(stationId)) continue
+    seen.add(stationId)
+    ordered.push(option)
   }
-  for (const [id, name] of byId.entries()) {
-    if (seen.has(id)) continue
-    seen.add(id)
-    ordered.push({ id, name })
+  for (const [stationId, option] of byStationId.entries()) {
+    if (seen.has(stationId)) continue
+    seen.add(stationId)
+    ordered.push(option)
   }
   return ordered
 }
 
-export function formatStopLabel(option: StopOption, all: StopOption[]) {
+export function stationGroupId(stopId: string): string {
+  const parts = stopId.split(':')
+  // Platform-specific Transitous IDs share their first three colon-separated parts.
+  return parts.length > 3 ? parts.slice(0, 3).join(':') : stopId
+}
+
+export function formatStopLabel(option: StopOption, all: StopOption[]): string {
   const duplicates = all.filter((o) => o.name === option.name)
   if (duplicates.length <= 1) return option.name
-  // Disambiguate same-name stops (e.g. different platforms) with a short suffix.
+  // Disambiguate distinct stations that share a name.
   const suffix = option.id.split(':').slice(-2).join(':')
   return suffix && suffix !== option.id ? `${option.name} (${suffix})` : option.name
 }
 
-export function sameStringArray(a: string[], b: string[]) {
+export function sameStringArray(a: string[], b: string[]): boolean {
   if (a.length !== b.length) return false
   return a.every((v, i) => v === b[i])
 }

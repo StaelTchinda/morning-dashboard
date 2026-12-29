@@ -1,4 +1,15 @@
 export type ThemeMode = 'system' | 'light' | 'dark'
+export type StopSelectionSource = 'nearby' | 'selected'
+
+export interface AppParamUpdates {
+  lat?: number
+  lon?: number
+  stops?: string[]
+  stopSource?: StopSelectionSource | null
+  directions?: string[]
+  routine?: RoutineParam[]
+  theme?: ThemeMode
+}
 
 export interface RoutineParam {
   name: string
@@ -9,6 +20,7 @@ export interface AppParams {
   lat?: number
   lon?: number
   stops: string[]
+  stopSource?: StopSelectionSource
   directions: string[]
   routine?: RoutineParam[]
   theme?: ThemeMode
@@ -22,6 +34,11 @@ function parseNumber(value: string | null): number | undefined {
 
 function parseTheme(value: string | null): ThemeMode | undefined {
   if (value === 'light' || value === 'dark' || value === 'system') return value
+  return undefined
+}
+
+function parseStopSource(value: string | null): StopSelectionSource | undefined {
+  if (value === 'nearby' || value === 'selected') return value
   return undefined
 }
 
@@ -75,13 +92,14 @@ export function readAppParams(locationSearch = window.location.search): AppParam
     lat: parseNumber(url.searchParams.get('lat')),
     lon: parseNumber(url.searchParams.get('lon')),
     stops: parseStops(url),
+    stopSource: parseStopSource(url.searchParams.get('stopSource')),
     directions: parseDirections(url),
     routine: parseRoutine(url.searchParams.get('routine')),
     theme: parseTheme(url.searchParams.get('theme')),
   }
 }
 
-export function updateAppParams(patch: Partial<{ lat: number; lon: number; stops: string[]; directions: string[]; routine: RoutineParam[]; theme: ThemeMode }>) {
+export function updateAppParams(patch: AppParamUpdates): void {
   const url = new URL(window.location.href)
 
   if (patch.theme !== undefined) {
@@ -94,6 +112,10 @@ export function updateAppParams(patch: Partial<{ lat: number; lon: number; stops
     url.searchParams.delete('stop')
     if (patch.stops.length > 0) url.searchParams.set('stops', patch.stops.join(','))
     else url.searchParams.delete('stops')
+  }
+  if (patch.stopSource !== undefined) {
+    if (patch.stopSource) url.searchParams.set('stopSource', patch.stopSource)
+    else url.searchParams.delete('stopSource')
   }
   if (patch.directions !== undefined) {
     url.searchParams.delete('dir')

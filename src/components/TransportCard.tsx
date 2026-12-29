@@ -12,6 +12,7 @@ export interface TransportCardDeparture {
 export interface TransportCardStop {
   id: string
   label: string
+  stopIds: string[]
 }
 
 export interface TransportCardDirection {
@@ -19,8 +20,13 @@ export interface TransportCardDirection {
   label: string
 }
 
+export interface TransportSelection {
+  stopIds: string[]
+  directions: string[]
+}
+
 export interface TransportCardProps {
-  stationLabel: string | null
+  referenceLabel: string | null
   departures: TransportCardDeparture[]
   loading: boolean
   error: string | null
@@ -32,12 +38,12 @@ export interface TransportCardProps {
   selectedDirections: string[]
   getDirectionsForStopIds: (stopIds: string[]) => TransportCardDirection[]
 
-  onApply: (next: { stopIds: string[]; directions: string[] }) => void
+  onApply: (selection: TransportSelection) => void
   onReset: () => void
 }
 
 export default function TransportCard({
-  stationLabel,
+  referenceLabel,
   departures,
   loading,
   error,
@@ -73,8 +79,14 @@ export default function TransportCard({
     })
   }, [settingsOpen, draftDirectionOptions])
 
-  const toggleStop = (id: string) => {
-    setDraftStops((prev) => (prev.includes(id) ? prev.filter((s) => s !== id) : [...prev, id]))
+  const toggleStop = (stop: TransportCardStop) => {
+    const stopIds = new Set(stop.stopIds)
+    setDraftStops((prev) => {
+      const isSelected = stop.stopIds.some((id) => prev.includes(id))
+      return isSelected
+        ? prev.filter((id) => !stopIds.has(id))
+        : [...prev, ...stop.stopIds.filter((id) => !prev.includes(id))]
+    })
   }
 
   const toggleDirection = (token: string) => {
@@ -105,7 +117,6 @@ export default function TransportCard({
           <span aria-hidden="true">🚌</span> Next Departures
         </h3>
         <div className="flex items-center gap-2">
-          {stationLabel && <p className="text-xs text-muted text-right">{stationLabel}</p>}
           <button
             type="button"
             aria-label="Configure departures"
@@ -132,8 +143,14 @@ export default function TransportCard({
               {stops.length === 0 && <p className="text-xs text-muted">No stops loaded yet.</p>}
               {stops.map((stop) => (
                 <label key={stop.id} className="flex items-center gap-2 text-sm">
-                  <input type="checkbox" checked={draftStops.includes(stop.id)} onChange={() => toggleStop(stop.id)} />
-                  <span className="truncate">{stop.label}</span>
+                  <input
+                    type="checkbox"
+                    aria-label={`${stop.label}, ${stop.stopIds.length} stop IDs`}
+                    checked={stop.stopIds.some((id) => draftStops.includes(id))}
+                    onChange={() => toggleStop(stop)}
+                  />
+                  <span className="min-w-0 flex-1 truncate" title={stop.stopIds.join('\n')}>{stop.label}</span>
+                  <span className="text-xs text-muted">{stop.stopIds.length} stop IDs</span>
                 </label>
               ))}
             </div>
@@ -211,7 +228,13 @@ export default function TransportCard({
         </ul>
       )}
 
-      <p className="mt-4 text-xs text-muted">
+      {referenceLabel && (
+        <p className="mt-4 text-xs text-muted break-words">
+          <span className="font-medium">Reference:</span> {referenceLabel}
+        </p>
+      )}
+
+      <p className="mt-2 text-xs text-muted">
         {isStatic ? (
           'Static schedule'
         ) : !isLive && !loading ? (
