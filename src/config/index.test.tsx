@@ -45,21 +45,6 @@ describe('Config module', () => {
     })
   })
 
-  describe('Calendar events', () => {
-    it('should have CALENDAR_EVENTS with time and title', () => {
-      expect(config.CALENDAR_EVENTS).toHaveLength(5)
-      
-      const firstEvent = config.CALENDAR_EVENTS[0]
-      expect(firstEvent.time).toBe('07:30')
-      expect(firstEvent.title).toBe('Morning Bible Study')
-    })
-
-    it('should return only first 5 events when sliced', () => {
-      const limited = config.CALENDAR_EVENTS.slice(0, 5)
-      expect(limited).toHaveLength(5)
-    })
-  })
-
   describe('Transport routes', () => {
     it('should have TRANSPORT with line, destination, station, time', () => {
       expect(config.TRANSPORT).toHaveLength(3)

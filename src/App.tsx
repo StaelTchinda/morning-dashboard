@@ -5,7 +5,7 @@ import RoutineTimer, { type RoutineActivity } from './components/RoutineTimer'
 import Transport from './components/Transport'
 import Verse from './components/Verse'
 import Weather from './components/Weather'
-import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, CALENDAR_EVENTS, WEATHER } from './config'
+import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, WEATHER } from './config'
 import { fetchVerseOfTheDay } from '@/lib/bible'
 import { readAppParams, updateAppParams, type StopSelectionSource, type ThemeMode } from '@/lib/params'
 import { applyTheme, persistTheme, resolveInitialTheme } from '@/lib/theme'
@@ -176,7 +176,7 @@ export default function App() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <RoutineTimer activities={routineActivities} />
-        <Events events={CALENDAR_EVENTS} />
+        <Events />
         <Transport
           lat={coords?.latitude ?? ESSEN_FALLBACK.latitude}
           lon={coords?.longitude ?? ESSEN_FALLBACK.longitude}
