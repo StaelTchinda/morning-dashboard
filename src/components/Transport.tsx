@@ -7,16 +7,23 @@ import {
   getAvailableDirections,
   parseDirectionToken,
   pruneDirections,
-  type DepartureRoute,
+  type Departure,
 } from '../lib/transport'
+import { ESSEN_FALLBACK, type LocationSource } from '../lib/location'
 import { useTransportDepartures } from './useTransportDepartures'
-import TransportCard, { type TransportCardDeparture, type TransportCardDirection, type TransportCardStop } from './TransportCard'
+import TransportCard, {
+  type TransportCardDeparture,
+  type TransportCardDirection,
+  type TransportCardStop,
+  type TransportSelection,
+} from './TransportCard'
 
 interface TransportProps {
-  routes?: DepartureRoute[]
+  routes?: Departure[]
   limit?: number
   lat?: number
   lon?: number
+  locationSource?: LocationSource
   stops?: string[]
   directions?: string[]
   onStopsResolved?: (stopIds: string[]) => void
@@ -26,7 +33,37 @@ interface TransportProps {
 
 const EMPTY: string[] = []
 
-function toCardDepartures(routes: DepartureRoute[], now: number): TransportCardDeparture[] {
+export interface TransportReferenceInput {
+  lat?: number
+  lon?: number
+  locationSource: LocationSource
+  isStatic: boolean
+}
+
+export function formatTransportReference({
+  lat,
+  lon,
+  locationSource,
+  isStatic,
+}: TransportReferenceInput): string | null {
+  if (isStatic) return null
+
+  const sourceNames: Record<LocationSource, string> = {
+    browser: 'Browser location',
+    fallback: 'Essen fallback',
+    url: 'URL coordinates',
+  }
+  const latitude = lat ?? (locationSource === 'fallback' ? ESSEN_FALLBACK.latitude : undefined)
+  const longitude = lon ?? (locationSource === 'fallback' ? ESSEN_FALLBACK.longitude : undefined)
+  const coordinates =
+    latitude !== undefined && longitude !== undefined
+      ? ` (${latitude.toFixed(5)}, ${longitude.toFixed(5)})`
+      : ''
+
+  return `${sourceNames[locationSource]}${coordinates}`
+}
+
+function toCardDepartures(routes: Departure[], now: number): TransportCardDeparture[] {
   return routes.map((route, index) => ({
     key: `${route.line}-${route.station}-${route.departureTime ?? route.time}-${index}`,
     line: route.line,
@@ -44,19 +81,12 @@ function toDirectionOptions(tokens: string[]): TransportCardDirection[] {
   })
 }
 
-function stationLabelText(station: string | null, activeStopIds: string[], stopCount: number) {
-  if (!station) return null
-  const n = activeStopIds.length > 0 ? activeStopIds.length : stopCount
-  if (/selected stops$/.test(station)) return `${n} selected stop${n === 1 ? '' : 's'}`
-  if (/nearby stops$/.test(station)) return `${n} nearby stop${n === 1 ? '' : 's'}`
-  return station
-}
-
 export default function Transport({
   routes: routesProp,
   limit = 8,
   lat,
   lon,
+  locationSource = 'fallback',
   stops = EMPTY,
   directions = EMPTY,
   onStopsResolved,
@@ -64,7 +94,7 @@ export default function Transport({
   onDirectionsChange,
 }: TransportProps) {
   // Data fetching / refresh (separate hook).
-  const { routes, station, stopMeta, loading, error, isLive, now, allowAutoResolve } = useTransportDepartures({
+  const { routes, stopMeta, loading, error, isLive, now, allowAutoResolve } = useTransportDepartures({
     routesProp,
     limit,
     lat,
@@ -103,7 +133,11 @@ export default function Transport({
   )
 
   const cardStops: TransportCardStop[] = useMemo(
-    () => stopOptions.map((s) => ({ id: s.id, label: formatStopLabel(s, stopOptions) })),
+    () => stopOptions.map((option) => ({
+      id: option.id,
+      label: formatStopLabel(option, stopOptions),
+      stopIds: option.stopIds,
+    })),
     [stopOptions]
   )
 
@@ -116,12 +150,17 @@ export default function Transport({
   )
 
   const departures = useMemo(() => toCardDepartures(visibleRoutes, now), [visibleRoutes, now])
-  const stationLabel = useMemo(
-    () => stationLabelText(station, activeStopIds, stopOptions.length),
-    [station, activeStopIds, stopOptions.length]
+  const referenceLabel = useMemo(
+    () => formatTransportReference({
+      lat,
+      lon,
+      locationSource,
+      isStatic: !!routesProp,
+    }),
+    [lat, lon, locationSource, routesProp]
   )
 
-  const handleApply = ({ stopIds, directions: nextDirections }: { stopIds: string[]; directions: string[] }) => {
+  const handleApply = ({ stopIds, directions: nextDirections }: TransportSelection) => {
     const nextStops = Array.from(new Set(stopIds))
     const nextAvailable = getAvailableDirections(routes, nextStops.length > 0 ? nextStops : undefined)
     const nextPrunedDirections = pruneDirections(Array.from(new Set(nextDirections)), nextAvailable)
@@ -137,7 +176,7 @@ export default function Transport({
 
   return (
     <TransportCard
-      stationLabel={stationLabel}
+      referenceLabel={referenceLabel}
       departures={departures}
       loading={loading}
       error={error}

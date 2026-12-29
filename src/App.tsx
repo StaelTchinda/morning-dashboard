@@ -5,11 +5,11 @@ import RoutineTimer, { type RoutineActivity } from './components/RoutineTimer'
 import Transport from './components/Transport'
 import Verse from './components/Verse'
 import Weather from './components/Weather'
-import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, CALENDAR_EVENTS, WEATHER } from './config'
+import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, WEATHER } from './config'
 import { fetchVerseOfTheDay } from '@/lib/bible'
 import { readAppParams, updateAppParams, type ThemeMode } from '@/lib/params'
 import { applyTheme, persistTheme, resolveInitialTheme } from '@/lib/theme'
-import { getCurrentLocation } from '@/lib/location'
+import { ESSEN_FALLBACK, getCurrentLocation, type LocationSource } from '@/lib/location'
 import { fetchWeatherConfig } from '@/lib/weather'
 
 function getTodaysVerse() {
@@ -44,14 +44,15 @@ const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
 
 export default function App() {
   const params = useMemo(() => readAppParams(), [])
-  const [verse, setVerse] = useState(getTodaysVerse())
-  const [weather, setWeather] = useState(WEATHER)
-  const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme(params.theme))
-  const [coords, setCoords] = useState<{ latitude: number; longitude: number } | undefined>(
+  const urlCoordinates =
     typeof params.lat === 'number' && typeof params.lon === 'number'
       ? { latitude: params.lat, longitude: params.lon }
       : undefined
-  )
+  const [verse, setVerse] = useState(getTodaysVerse())
+  const [weather, setWeather] = useState(WEATHER)
+  const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme(params.theme))
+  const [coords, setCoords] = useState(urlCoordinates)
+  const [locationSource, setLocationSource] = useState<LocationSource>(urlCoordinates ? 'url' : 'fallback')
   const [stops, setStops] = useState<string[]>(params.stops)
   const [directions, setDirections] = useState<string[]>(params.directions)
 
@@ -85,8 +86,12 @@ export default function App() {
     getCurrentLocation()
       .then((resolved) => {
         if (cancelled) return
-        setCoords(resolved)
-        updateAppParams({ lat: resolved.latitude, lon: resolved.longitude })
+        setCoords(resolved.coordinates)
+        setLocationSource(resolved.source)
+        updateAppParams({
+          lat: resolved.coordinates.latitude,
+          lon: resolved.coordinates.longitude,
+        })
       })
       .catch(() => {
         // getCurrentLocation already falls back, but keep safe
@@ -116,12 +121,13 @@ export default function App() {
   const handleStopsResolved = (resolved: string[]) => {
     if (!resolved || resolved.length === 0) return
     setStops(resolved)
-    updateAppParams({ stops: resolved })
+    updateAppParams({ stops: resolved, stopSource: 'nearby' })
   }
 
   const handleStopsChange = (next: string[]) => {
     setStops(next)
-    updateAppParams({ stops: next })
+    const source = next.length > 0 ? 'selected' : 'nearby'
+    updateAppParams({ stops: next, stopSource: source })
   }
 
   const handleDirectionsChange = (next: string[]) => {
@@ -165,10 +171,11 @@ export default function App() {
 
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <RoutineTimer activities={routineActivities} />
-        <Events events={CALENDAR_EVENTS} />
+        <Events />
         <Transport
-          lat={coords?.latitude ?? params.lat}
-          lon={coords?.longitude ?? params.lon}
+          lat={coords?.latitude ?? ESSEN_FALLBACK.latitude}
+          lon={coords?.longitude ?? ESSEN_FALLBACK.longitude}
+          locationSource={locationSource}
           stops={stops}
           directions={directions}
           onStopsResolved={handleStopsResolved}

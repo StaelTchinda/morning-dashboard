@@ -34,19 +34,6 @@ export const ACTIVITY_ICONS: ActivityIcons = {
   packing: '🎒',
 }
 
-export interface CalendarEvent {
-  time: string
-  title: string
-}
-
-export const CALENDAR_EVENTS: CalendarEvent[] = [
-  { time: '07:30', title: 'Morning Bible Study' },
-  { time: '08:15', title: 'Get ready for work' },
-  { time: '08:45', title: 'Departure to Office' },
-  { time: '12:00', title: 'Lunch Break' },
-  { time: '18:30', title: 'Return from Work' },
-]
-
 export interface TransportRoute {
   line: string
   destination: string
@@ -98,7 +85,6 @@ export default {
   ACTIVITY_ORDER,
   ACTIVITY_LABELS,
   ACTIVITY_ICONS,
-  CALENDAR_EVENTS,
   TRANSPORT,
   WEATHER,
   BIBLE_VERSES,

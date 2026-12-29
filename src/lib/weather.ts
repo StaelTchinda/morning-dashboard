@@ -40,7 +40,8 @@ export async function fetchWeatherConfig(
     },
     unit: 'celsius' | 'fahrenheit' = 'celsius',
 ): Promise<WeatherConfig> {
-    const { latitude, longitude } = coordinates ?? await getCurrentLocation()
+    const resolvedCoordinates = coordinates ?? (await getCurrentLocation()).coordinates
+    const { latitude, longitude } = resolvedCoordinates
     const params = new URLSearchParams({
         latitude: String(latitude),
         longitude: String(longitude),

@@ -43,15 +43,11 @@ const ACTIVITY_CONFIG = {
 };
 ```
 
-### Calendar Events
+### Calendar
 
-```javascript
-const CALENDAR_EVENTS = [
-    { time: '07:30', title: 'Morning Bible Study' },
-    { time: '08:15', title: 'Get ready for work' },
-    // ... add your events
-];
-```
+Use **Connect calendar** in the dashboard and follow the steps to add a Google Calendar embed URL. The calendar must be
+public for Google’s embed to work; use a separate calendar if you do not want personal event details visible to others.
+The embed is automatically opened in schedule view, and its URL is saved in the current browser.
 
 ### Transport Routes
 
@@ -106,7 +102,7 @@ The `index.html` file contains everything - styles, data, and logic.
 
 ## Future Enhancements
 
-- Real API integration (Google Calendar, OpenWeather, local transit)
+- Private calendar API integration
 - Music player integration (Spotify/Apple Music control)
 - Editable config files instead of inline JavaScript
 - Custom verse selection per day of week

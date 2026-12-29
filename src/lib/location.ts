@@ -3,7 +3,14 @@ export interface Coordinates {
   longitude: number
 }
 
-const ESSEN_FALLBACK: Coordinates = {
+export type LocationSource = 'browser' | 'fallback' | 'url'
+
+export interface LocationResolution {
+  coordinates: Coordinates
+  source: 'browser' | 'fallback'
+}
+
+export const ESSEN_FALLBACK: Coordinates = {
   latitude: 51.4556,
   longitude: 7.0116,
 }
@@ -11,19 +18,22 @@ const ESSEN_FALLBACK: Coordinates = {
 export function getCurrentLocation(
   fallback: Coordinates = ESSEN_FALLBACK,
   timeoutMs = 5000
-): Promise<Coordinates> {
+): Promise<LocationResolution> {
   if (typeof window === 'undefined' || !('geolocation' in navigator)) {
-    return Promise.resolve(fallback)
+    return Promise.resolve({ coordinates: fallback, source: 'fallback' })
   }
 
   return new Promise((resolve) => {
     navigator.geolocation.getCurrentPosition(
       (pos) =>
         resolve({
-          latitude: pos.coords.latitude,
-          longitude: pos.coords.longitude,
+          coordinates: {
+            latitude: pos.coords.latitude,
+            longitude: pos.coords.longitude,
+          },
+          source: 'browser',
         }),
-      () => resolve(fallback),
+      () => resolve({ coordinates: fallback, source: 'fallback' }),
       { timeout: timeoutMs, maximumAge: 10 * 60 * 1000 }
     )
   })
