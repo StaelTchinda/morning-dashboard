@@ -1,5 +1,6 @@
 export type ThemeMode = 'system' | 'light' | 'dark'
 export type StopSelectionSource = 'nearby' | 'selected'
+export type DashboardMode = 'morning' | 'evening'
 
 export interface AppParamUpdates {
   lat?: number
@@ -9,6 +10,9 @@ export interface AppParamUpdates {
   directions?: string[]
   routine?: RoutineParam[]
   theme?: ThemeMode
+  mode?: DashboardMode
+  bedtime?: string
+  winddown?: string
 }
 
 export interface RoutineParam {
@@ -24,6 +28,9 @@ export interface AppParams {
   directions: string[]
   routine?: RoutineParam[]
   theme?: ThemeMode
+  mode: DashboardMode
+  bedtime: string
+  winddown: string
 }
 
 function parseNumber(value: string | null): number | undefined {
@@ -40,6 +47,21 @@ function parseTheme(value: string | null): ThemeMode | undefined {
 function parseStopSource(value: string | null): StopSelectionSource | undefined {
   if (value === 'nearby' || value === 'selected') return value
   return undefined
+}
+
+function parseMode(value: string | null): DashboardMode | undefined {
+  if (value === 'morning' || value === 'evening') return value
+  return undefined
+}
+
+function parseTimeHHMM(value: string | null): string | undefined {
+  if (!value) return undefined
+  const m = value.trim().match(/^(\d{1,2}):(\d{2})$/)
+  if (!m) return undefined
+  const h = Number(m[1])
+  const min = Number(m[2])
+  if (h < 0 || h > 23 || min < 0 || min > 59) return undefined
+  return `${String(h).padStart(2, '0')}:${String(min).padStart(2, '0')}`
 }
 
 function parseList(value: string | null): string[] {
@@ -96,6 +118,9 @@ export function readAppParams(locationSearch = window.location.search): AppParam
     directions: parseDirections(url),
     routine: parseRoutine(url.searchParams.get('routine')),
     theme: parseTheme(url.searchParams.get('theme')),
+    mode: parseMode(url.searchParams.get('mode')) ?? 'evening',
+    bedtime: parseTimeHHMM(url.searchParams.get('bedtime')) ?? '22:30',
+    winddown: parseTimeHHMM(url.searchParams.get('winddown')) ?? '22:00',
   }
 }
 
@@ -131,6 +156,18 @@ export function updateAppParams(patch: AppParamUpdates): void {
     } else {
       url.searchParams.delete('routine')
     }
+  }
+  if (patch.mode !== undefined) {
+    if (patch.mode === 'evening') url.searchParams.delete('mode')
+    else url.searchParams.set('mode', patch.mode)
+  }
+  if (patch.bedtime !== undefined) {
+    if (patch.bedtime === '22:30') url.searchParams.delete('bedtime')
+    else url.searchParams.set('bedtime', patch.bedtime)
+  }
+  if (patch.winddown !== undefined) {
+    if (patch.winddown === '22:00') url.searchParams.delete('winddown')
+    else url.searchParams.set('winddown', patch.winddown)
   }
 
   window.history.replaceState({}, '', url)

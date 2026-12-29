@@ -34,6 +34,41 @@ export const ACTIVITY_ICONS: ActivityIcons = {
   packing: '🎒',
 }
 
+// Evening wind-down routine
+export const EVENING_ACTIVITY_ORDER = ['tidy', 'hygiene', 'read', 'lightsout'] as const
+
+export const EVENING_ACTIVITY_CONFIG: Record<string, ActivityConfig> = {
+  tidy: { seconds: 600 },      // 10 minutes
+  hygiene: { seconds: 900 },   // 15 minutes
+  read: { seconds: 1200 },     // 20 minutes
+  lightsout: { seconds: 300 }, // 5 minutes buffer
+}
+
+export const EVENING_ACTIVITY_LABELS: ActivityLabels = {
+  tidy: 'Tidy up / prep',
+  hygiene: 'Evening hygiene',
+  read: 'Read / unwind',
+  lightsout: 'Lights out',
+}
+
+export const EVENING_ACTIVITY_ICONS: ActivityIcons = {
+  tidy: '🧺',
+  hygiene: '🪥',
+  read: '📖',
+  lightsout: '🌙',
+}
+
+export const DEFAULT_BEDTIME = '22:30'
+export const DEFAULT_WINDDOWN = '22:00'
+
+export const SHUTDOWN_CHECKLIST_ITEMS = [
+  'Bag packed',
+  'Clothes laid out',
+  'Lunch / water ready',
+  'Phone on charger',
+  'Top 3 for tomorrow noted',
+] as const
+
 export interface TransportRoute {
   line: string
   destination: string

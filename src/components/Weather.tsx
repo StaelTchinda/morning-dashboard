@@ -1,3 +1,5 @@
+import type { TomorrowMorningWeather } from '@/lib/weather'
+
 export interface WeatherConfig {
   temperature: number
   feelsLike?: number
@@ -13,9 +15,10 @@ export interface WeatherConfig {
 
 interface WeatherProps {
   config: WeatherConfig
+  tomorrow?: TomorrowMorningWeather | null
 }
 
-export default function Weather({ config }: WeatherProps) {
+export default function Weather({ config, tomorrow }: WeatherProps) {
   const {
     temperature,
     feelsLike,
@@ -29,75 +32,58 @@ export default function Weather({ config }: WeatherProps) {
     locationName,
   } = config
 
-  const text = {
-    weather: 'Weather',
-    feelsLike: 'Feels like',
-    rain: 'rain',
-    wind: 'Wind',
-  }
-
   return (
-    <div className="bg-card rounded-lg border border-default p-6 flex flex-col gap-3 shadow-sm">
+    <div className="bg-card rounded-lg border border-default p-5 flex flex-col gap-3 shadow-sm">
       <div className="flex items-baseline justify-between gap-4">
         <p className="text-sm text-muted">
-          <span className="uppercase" aria-label={text.weather}>
-            {text.weather}{' '}
-          </span>
-          <span className="text-xs text-dimmed font-thin">
-            from{' '}
-            <a
-              href="https://open-meteo.com/"
-              target="_blank"
-              rel="noreferrer"
-              className="hover:text-[hsl(var(--foreground))]"
-            >
+          <span className="uppercase">Weather</span>
+          <span className="text-xs text-dimmed font-thin ml-2">
+            <a href="https://open-meteo.com/" target="_blank" rel="noreferrer" className="hover:text-[hsl(var(--foreground))]">
               Open-Meteo
             </a>
           </span>
         </p>
-        {locationName && (
-          <p className="text-sm text-muted shrink-0">📍 {locationName}</p>
-        )}
+        {locationName && <p className="text-xs text-muted shrink-0">📍 {locationName}</p>}
       </div>
 
-      <div className="flex items-center justify-between gap-4">
-        <div className="flex items-baseline gap-3">
-          <span className="text-5xl font-semibold">{temperature}°</span>
-          {feelsLike !== undefined && (
-            <span className="text-base text-muted">
-              {text.feelsLike} {feelsLike}°
-            </span>
-          )}
-        </div>
-        <div className="text-7xl shrink-0" aria-label={condition}>
-          {icon}
-        </div>
-      </div>
-
-      <div className="flex items-center justify-between gap-4">
-        <p className="text-lg">{condition}</p>
-        <div className="flex flex-row items-center gap-3 shrink-0">
-          {rainChance > 0 && (
-            <div
-              className="flex items-center gap-1.5 text-sm text-muted"
-              aria-label={`${rainChance}% ${text.rain}`}
-            >
-              <span>{rainIcon}</span>
-              <span>
-                {rainChance}% {text.rain}
-              </span>
+      <div className="grid grid-cols-2 gap-4 items-start">
+        <div className="min-w-0">
+          <p className="text-[11px] uppercase tracking-widest text-dimmed mb-1">Now</p>
+          <div className="flex items-center gap-3">
+            <span className="text-4xl leading-none" aria-label={condition}>{icon}</span>
+            <div>
+              <div className="flex items-baseline gap-2">
+                <span className="text-3xl font-semibold">{temperature}°</span>
+                {feelsLike !== undefined && <span className="text-sm text-muted">feels {feelsLike}°</span>}
+              </div>
+              <p className="text-sm text-muted truncate">{condition}</p>
             </div>
-          )}
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+            <span>{rainIcon} {rainChance}% rain</span>
+            {windSpeed !== undefined && <span>{windIcon} {windSpeed} {windUnit}</span>}
+          </div>
+        </div>
 
-          {windSpeed !== undefined && (
-            <div
-              className="flex items-center gap-1.5 text-sm text-muted"
-              aria-label={`${text.wind} ${windSpeed} ${windUnit}`}
-            >
-              <span>{windIcon}</span>
-              <span>
-                {windSpeed} {windUnit}
-              </span>
+        <div className="min-w-0 border-l border-default pl-4">
+          <p className="text-[11px] uppercase tracking-widest text-dimmed mb-1">Tomorrow morning</p>
+          {tomorrow ? (
+            <div className="flex items-center gap-3">
+              <span className="text-3xl leading-none" aria-label={tomorrow.condition}>{tomorrow.icon}</span>
+              <div>
+                <p className="text-lg font-semibold">{tomorrow.minTemp}°–{tomorrow.maxTemp}°</p>
+                <p className="text-sm text-muted truncate">{tomorrow.condition}</p>
+              </div>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">Loading forecast…</p>
+          )}
+          {tomorrow && (
+            <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted">
+              <span>🌧 {tomorrow.rainChance}% rain</span>
+              {tomorrow.sunrise && (
+                <span>🌅 {new Date(tomorrow.sunrise).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: false })}</span>
+              )}
             </div>
           )}
         </div>

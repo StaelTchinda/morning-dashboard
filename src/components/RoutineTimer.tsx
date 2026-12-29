@@ -23,9 +23,15 @@ const DEFAULT_ACTIVITIES: RoutineActivity[] = ACTIVITY_ORDER.map((key) => ({
 
 interface RoutineTimerProps {
   activities?: RoutineActivity[]
+  title?: string
+  icon?: string
 }
 
-export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: RoutineTimerProps) {
+export default function RoutineTimer({
+  activities = DEFAULT_ACTIVITIES,
+  title = 'Morning Routine',
+  icon = '⏰',
+}: RoutineTimerProps) {
   const [currentIndex, setCurrentIndex] = useState(0)
   const [remainingSeconds, setRemainingSeconds] = useState(activities[0]?.seconds ?? 0)
   const [isRunning, setIsRunning] = useState(true)
@@ -83,12 +89,12 @@ export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: Routin
   const progressPct = ((current.seconds - remainingSeconds) / current.seconds) * 100
 
   return (
-    <article className="bg-card rounded-lg border border-default p-6">
-      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-6 flex items-center gap-2">
-        <span aria-hidden="true">⏰</span> Morning Routine
+    <article className="bg-card rounded-lg border border-default p-5">
+      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-4 flex items-center gap-2">
+        <span aria-hidden="true">{icon}</span> {title}
       </h3>
 
-      <div className="flex items-end justify-between gap-4 mb-6">
+      <div className="flex items-end justify-between gap-4 mb-4">
         <div className="flex items-center gap-4 min-w-0">
           <span className="text-3xl" aria-hidden="true">{current.icon}</span>
           <div className="min-w-0">
@@ -124,7 +130,7 @@ export default function RoutineTimer({ activities = DEFAULT_ACTIVITIES }: Routin
         </div>
       </div>
 
-      <div className="h-1.5 rounded-full bg-muted overflow-hidden mb-6">
+      <div className="h-1.5 rounded-full bg-muted overflow-hidden mb-4">
         <div className="h-full bg-primary rounded-full transition-all" style={{ width: `${progressPct}%` }} />
       </div>
 

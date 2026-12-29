@@ -19,7 +19,11 @@ function readCalendarSettings(): { url?: string; error: string } {
   }
 }
 
-export default function Events() {
+interface EventsProps {
+  compact?: boolean
+}
+
+export default function Events({ compact = false }: EventsProps) {
   const [initialCalendar] = useState(readCalendarSettings)
   const [activeEmbedUrl, setActiveEmbedUrl] = useState(initialCalendar.url)
   const [showSetup, setShowSetup] = useState(false)
@@ -59,9 +63,11 @@ export default function Events() {
     setSetupError('')
   }
 
+  const frameHeight = compact ? 'h-[220px]' : 'h-[260px]'
+
   return (
-    <article className="bg-card rounded-lg border border-default p-6">
-      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-4 flex items-center gap-2">
+    <article className="bg-card rounded-lg border border-default p-5">
+      <h3 className="text-sm text-muted font-medium uppercase tracking-widest mb-3 flex items-center gap-2">
         <span aria-hidden="true">📅</span> Calendar
       </h3>
 
@@ -79,38 +85,31 @@ export default function Events() {
           <iframe
             title="Google Calendar preview"
             src={activeEmbedUrl}
-            className="w-full h-[420px] rounded-md border border-default bg-card"
+            className={`w-full ${frameHeight} rounded-md border border-default bg-card`}
             loading="lazy"
             referrerPolicy="no-referrer"
           />
-          <div className="mt-3 flex justify-end gap-3">
+          <div className="mt-2 flex justify-end gap-3">
             <button
               type="button"
               onClick={() => setShowSetup(true)}
-              className="text-sm text-muted hover:text-[hsl(var(--foreground))]"
+              className="text-xs text-muted hover:text-[hsl(var(--foreground))]"
             >
               Edit setup
             </button>
             <button
               type="button"
               onClick={handleDisconnectCalendar}
-              className="text-sm text-muted hover:text-[hsl(var(--foreground))]"
+              className="text-xs text-muted hover:text-[hsl(var(--foreground))]"
             >
               Disconnect
             </button>
           </div>
-          <p className="mt-3 text-sm text-muted">
-            Your public{' '}
-            <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="underline">
-              Google Calendar
-            </a>{' '}
-            appears here in schedule view. Its visibility follows your Google sharing settings.
-          </p>
         </>
       ) : (
-        <div className="flex flex-col items-center gap-3 py-6 text-center">
+        <div className="flex flex-col items-center gap-2 py-4 text-center">
           <p className="text-sm font-medium">Connect a calendar to see your events here.</p>
-          <p className="text-sm text-muted">
+          <p className="text-xs text-muted">
             Set up your{' '}
             <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="underline">
               Google Calendar
@@ -121,7 +120,7 @@ export default function Events() {
           <button
             type="button"
             onClick={() => setShowSetup(true)}
-            className="inline-flex items-center justify-center h-10 px-4 bg-primary text-primary-foreground text-sm font-medium rounded-md"
+            className="inline-flex items-center justify-center h-9 px-4 bg-primary text-primary-foreground text-sm font-medium rounded-md"
           >
             Connect calendar
           </button>

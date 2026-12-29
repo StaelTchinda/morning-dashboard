@@ -2,15 +2,27 @@ import { useEffect, useMemo, useState } from 'react'
 import Clock from './components/Clock'
 import Events from './components/Events'
 import RoutineTimer, { type RoutineActivity } from './components/RoutineTimer'
-import Transport from './components/Transport'
 import Verse from './components/Verse'
 import Weather from './components/Weather'
-import { ACTIVITY_CONFIG, ACTIVITY_ICONS, ACTIVITY_LABELS, ACTIVITY_ORDER, BIBLE_VERSES, WEATHER } from './config'
+import BedtimeCard from './components/BedtimeCard'
+import ShutdownChecklist from './components/ShutdownChecklist'
+import {
+  ACTIVITY_CONFIG,
+  ACTIVITY_ICONS,
+  ACTIVITY_LABELS,
+  ACTIVITY_ORDER,
+  BIBLE_VERSES,
+  EVENING_ACTIVITY_CONFIG,
+  EVENING_ACTIVITY_ICONS,
+  EVENING_ACTIVITY_LABELS,
+  EVENING_ACTIVITY_ORDER,
+  WEATHER,
+} from './config'
 import { fetchVerseOfTheDay } from '@/lib/bible'
-import { readAppParams, updateAppParams, type ThemeMode } from '@/lib/params'
+import { readAppParams, updateAppParams, type DashboardMode, type ThemeMode } from '@/lib/params'
 import { applyTheme, persistTheme, resolveInitialTheme } from '@/lib/theme'
-import { ESSEN_FALLBACK, getCurrentLocation, type LocationSource } from '@/lib/location'
-import { fetchWeatherConfig } from '@/lib/weather'
+import { getCurrentLocation } from '@/lib/location'
+import { fetchTomorrowMorningWeather, fetchWeatherConfig, type TomorrowMorningWeather } from '@/lib/weather'
 
 function getTodaysVerse() {
   const dayOfYear = Math.floor(
@@ -36,11 +48,48 @@ function buildRoutineActivities(paramsRoutine: { name: string; seconds: number }
   })
 }
 
+function buildEveningActivities(paramsRoutine: { name: string; seconds: number }[] | undefined): RoutineActivity[] {
+  if (!paramsRoutine || paramsRoutine.length === 0) {
+    return EVENING_ACTIVITY_ORDER.map((key) => ({
+      key,
+      label: EVENING_ACTIVITY_LABELS[key],
+      icon: EVENING_ACTIVITY_ICONS[key],
+      seconds: EVENING_ACTIVITY_CONFIG[key].seconds,
+    }))
+  }
+  return paramsRoutine.map((item) => {
+    const key = item.name.toLowerCase()
+    const label = EVENING_ACTIVITY_LABELS[key] ?? ACTIVITY_LABELS[key] ?? key.replace(/[-_]+/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+    const icon = EVENING_ACTIVITY_ICONS[key] ?? ACTIVITY_ICONS[key] ?? '•'
+    return { key, label, icon, seconds: item.seconds }
+  })
+}
+
 const THEME_OPTIONS: { value: ThemeMode; label: string }[] = [
   { value: 'system', label: 'System' },
   { value: 'light', label: 'Light' },
   { value: 'dark', label: 'Dark' },
 ]
+
+const MODE_OPTIONS: { value: DashboardMode; label: string }[] = [
+  { value: 'morning', label: 'Morning' },
+  { value: 'evening', label: 'Evening' },
+]
+
+function parseHHMM(value: string): number {
+  const [h, m] = value.split(':').map(Number)
+  return (h || 0) * 60 + (m || 0)
+}
+
+function isWithinWindDownWindow(now: Date, winddown: string, bedtime: string): boolean {
+  const nowMin = now.getHours() * 60 + now.getMinutes()
+  let wd = parseHHMM(winddown)
+  let bed = parseHHMM(bedtime)
+  if (bed <= wd) bed += 24 * 60
+  let adjusted = nowMin
+  if (nowMin < wd - 720) adjusted = nowMin + 24 * 60
+  return adjusted >= wd && adjusted < bed
+}
 
 export default function App() {
   const params = useMemo(() => readAppParams(), [])
@@ -50,11 +99,17 @@ export default function App() {
       : undefined
   const [verse, setVerse] = useState(getTodaysVerse())
   const [weather, setWeather] = useState(WEATHER)
+  const [tomorrowWeather, setTomorrowWeather] = useState<TomorrowMorningWeather | null>(null)
   const [theme, setTheme] = useState<ThemeMode>(() => resolveInitialTheme(params.theme))
+  const [mode, setMode] = useState<DashboardMode>(params.mode)
   const [coords, setCoords] = useState(urlCoordinates)
-  const [locationSource, setLocationSource] = useState<LocationSource>(urlCoordinates ? 'url' : 'fallback')
-  const [stops, setStops] = useState<string[]>(params.stops)
-  const [directions, setDirections] = useState<string[]>(params.directions)
+  const [manualWindDown, setManualWindDown] = useState<boolean | null>(null)
+  const [now, setNow] = useState(() => new Date())
+
+  useEffect(() => {
+    const id = window.setInterval(() => setNow(new Date()), 30_000)
+    return () => window.clearInterval(id)
+  }, [])
 
   useEffect(() => {
     applyTheme(theme)
@@ -66,16 +121,22 @@ export default function App() {
     applyTheme(next)
   }
 
-  const routineActivities = useMemo(() => buildRoutineActivities(params.routine), [params.routine])
+  const onModeChange = (next: DashboardMode) => {
+    setMode(next)
+    setManualWindDown(null)
+    updateAppParams({ mode: next })
+  }
 
-  // Two-way URL sync: if absent, resolve/fill defaults.
+  const morningActivities = useMemo(() => buildRoutineActivities(params.routine), [params.routine])
+  const eveningActivities = useMemo(() => buildEveningActivities(undefined), [])
+
   useEffect(() => {
     if (!params.theme) {
       updateAppParams({ theme })
     }
-    if (!params.routine || params.routine.length === 0) {
+    if (mode === 'morning' && (!params.routine || params.routine.length === 0)) {
       updateAppParams({
-        routine: routineActivities.map((a) => ({ name: a.key, seconds: a.seconds })),
+        routine: morningActivities.map((a) => ({ name: a.key, seconds: a.seconds })),
       })
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
@@ -87,7 +148,6 @@ export default function App() {
       .then((resolved) => {
         if (cancelled) return
         setCoords(resolved.coordinates)
-        setLocationSource(resolved.source)
         updateAppParams({
           lat: resolved.coordinates.latitude,
           lon: resolved.coordinates.longitude,
@@ -108,6 +168,11 @@ export default function App() {
       .catch((error) => {
         console.error('Failed to fetch weather config:', error)
       })
+    fetchTomorrowMorningWeather(coords)
+      .then(setTomorrowWeather)
+      .catch((error) => {
+        console.error('Failed to fetch tomorrow weather:', error)
+      })
   }, [coords])
 
   useEffect(() => {
@@ -118,71 +183,113 @@ export default function App() {
       })
   }, [])
 
-  const handleStopsResolved = (resolved: string[]) => {
-    if (!resolved || resolved.length === 0) return
-    setStops(resolved)
-    updateAppParams({ stops: resolved, stopSource: 'nearby' })
-  }
-
-  const handleStopsChange = (next: string[]) => {
-    setStops(next)
-    const source = next.length > 0 ? 'selected' : 'nearby'
-    updateAppParams({ stops: next, stopSource: source })
-  }
-
-  const handleDirectionsChange = (next: string[]) => {
-    setDirections(next)
-    updateAppParams({ directions: next })
-  }
+  const isAutoWindDown = mode === 'evening' && isWithinWindDownWindow(now, params.winddown, params.bedtime)
+  const isWindDown = mode === 'evening' && (manualWindDown ?? isAutoWindDown)
 
   return (
-    <main className="min-h-screen p-8 md:p-10 flex flex-col">
-      <header className="grid grid-cols-1 md:grid-cols-3 gap-8 mb-10 items-start">
+    <main className={[
+      'h-dvh overflow-hidden p-5 md:p-7 flex flex-col',
+      isWindDown ? 'bg-[hsl(var(--background))] saturate-[0.7] brightness-[0.92]' : '',
+    ].join(' ')}>
+      <header className="grid grid-cols-1 md:grid-cols-[auto_1fr_auto] gap-6 mb-5 items-start">
         <div>
           <Clock />
+          {mode === 'evening' && !isWindDown && (
+            <p className="text-sm text-muted mt-1">Good evening — close the day gently.</p>
+          )}
         </div>
 
-        <Weather config={weather} />
+        <Weather config={weather} tomorrow={tomorrowWeather} />
 
         <div className="flex md:justify-end">
-          <div className="inline-flex items-center gap-1 rounded-lg border border-default bg-card p-1">
-            {THEME_OPTIONS.map((option) => {
-              const active = theme === option.value
-              return (
-                <button
-                  key={option.value}
-                  type="button"
-                  onClick={() => onThemeChange(option.value)}
-                  className={[
-                    'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
-                    active ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-[hsl(var(--foreground))]',
-                  ].join(' ')}
-                  aria-pressed={active}
-                >
-                  {option.label}
-                </button>
-              )
-            })}
+          <div className="flex flex-col items-start md:items-end gap-2">
+            <div className="inline-flex items-center gap-1 rounded-lg border border-default bg-card p-1">
+              {MODE_OPTIONS.map((option) => {
+                const active = mode === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => onModeChange(option.value)}
+                    className={[
+                      'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
+                      active ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-[hsl(var(--foreground))]',
+                    ].join(' ')}
+                    aria-pressed={active}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
+            <div className="inline-flex items-center gap-1 rounded-lg border border-default bg-card p-1">
+              {THEME_OPTIONS.map((option) => {
+                const active = theme === option.value
+                return (
+                  <button
+                    key={option.value}
+                    type="button"
+                    onClick={() => onThemeChange(option.value)}
+                    className={[
+                      'px-3 py-1.5 text-xs font-medium rounded-md transition-colors',
+                      active ? 'bg-primary text-primary-foreground' : 'text-muted hover:text-[hsl(var(--foreground))]',
+                    ].join(' ')}
+                    aria-pressed={active}
+                  >
+                    {option.label}
+                  </button>
+                )
+              })}
+            </div>
           </div>
         </div>
       </header>
 
-      <Verse verse={verse} />
+      {mode === 'morning' ? (
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start flex-1 min-h-0">
+          <RoutineTimer activities={morningActivities} />
+          <Events compact />
+          <div className="flex flex-col gap-4 min-h-0">
+            <Verse verse={verse} />
+          </div>
+        </div>
+      ) : isWindDown ? (
+        <div className="flex-1 flex flex-col gap-6 min-h-0">
+          <BedtimeCard
+            bedtime={params.bedtime}
+            winddown={params.winddown}
+            isWindDown={isWindDown}
+            onToggleWindDown={() => setManualWindDown((v) => (v === null ? !isAutoWindDown : !v))}
+          />
+          <div className="flex-1 flex items-center justify-center">
+            <div className="w-full max-w-2xl">
+              <RoutineTimer activities={eveningActivities} title="Wind-down routine" icon="🌙" />
+              <p className="mt-5 text-center text-sm text-muted">
+                The day is complete. Tomorrow is prepared.
+              </p>
+            </div>
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-5 flex-1 min-h-0">
+          <BedtimeCard
+            bedtime={params.bedtime}
+            winddown={params.winddown}
+            isWindDown={isWindDown}
+            onToggleWindDown={() => setManualWindDown((v) => (v === null ? !isAutoWindDown : !v))}
+          />
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
-        <RoutineTimer activities={routineActivities} />
-        <Events />
-        <Transport
-          lat={coords?.latitude ?? ESSEN_FALLBACK.latitude}
-          lon={coords?.longitude ?? ESSEN_FALLBACK.longitude}
-          locationSource={locationSource}
-          stops={stops}
-          directions={directions}
-          onStopsResolved={handleStopsResolved}
-          onStopsChange={handleStopsChange}
-          onDirectionsChange={handleDirectionsChange}
-        />
-      </div>
+          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+            <ShutdownChecklist />
+            <RoutineTimer activities={eveningActivities} title="Wind-down routine" icon="🌙" />
+            <Events compact />
+          </div>
+
+          <p className="text-xs text-dimmed text-center mt-auto pt-2">
+            “{verse.text}” <span className="text-muted">— {verse.ref}</span>
+          </p>
+        </div>
+      )}
     </main>
   )
 }
