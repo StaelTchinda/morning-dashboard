@@ -47,7 +47,7 @@ const ACTIVITY_CONFIG = {
 
 Use **Connect calendar** in the dashboard and follow the steps to add a Google Calendar embed URL. The calendar must be
 public for Google’s embed to work; use a separate calendar if you do not want personal event details visible to others.
-The embed is automatically opened in schedule view, and its URL is saved in the current browser.
+The embed opens in schedule view, and its URL is saved in the current browser.
 
 ### Transport Routes
 
