@@ -4,10 +4,10 @@ export interface ActivityConfig {
 
 export type ActivityName = 'meditation' | 'hygiene' | 'dressing' | 'packing'
 export const ACTIVITY_CONFIG: Record<string, ActivityConfig> = {
-  meditation: { seconds: 600 }, // 10 minutes
+  meditation: { seconds: 3600 }, // 60 minutes
   hygiene: { seconds: 900 }, // 15 minutes
-  dressing: { seconds: 1200 }, // 20 minutes
-  packing: { seconds: 600 }, // 10 minutes
+  dressing: { seconds: 300 }, // 5 minutes
+  packing: { seconds: 300 }, // 5 minutes
 }
 
 export const ACTIVITY_ORDER = ['meditation', 'hygiene', 'dressing', 'packing'] as const
