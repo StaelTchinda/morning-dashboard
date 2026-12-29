@@ -1,7 +1,9 @@
 import { useState, type FormEvent } from 'react'
 import { parseGoogleCalendarEmbedUrl } from '../lib/calendarEmbed'
+import CalendarSetup from './CalendarSetup'
 
 const CALENDAR_STORAGE_KEY = 'morning-dashboard-calendar-embed'
+const GOOGLE_CALENDAR_URL = 'https://calendar.google.com/calendar/'
 
 function readCalendarSettings(): { url?: string; error: string } {
   try {
@@ -16,8 +18,6 @@ function readCalendarSettings(): { url?: string; error: string } {
     return { error: 'Calendar settings could not be read from this browser.' }
   }
 }
-
-const GOOGLE_CALENDAR_URL = 'https://calendar.google.com/calendar/'
 
 export default function Events() {
   const [initialCalendar] = useState(readCalendarSettings)
@@ -66,61 +66,13 @@ export default function Events() {
       </h3>
 
       {showSetup ? (
-        <section id="calendar-setup" className="rounded-md border border-default p-4">
-          <div className="mb-3 flex items-center justify-between gap-3">
-            <h4 className="text-sm font-semibold">Add a public Google Calendar</h4>
-            <button
-              type="button"
-              onClick={() => setShowSetup(false)}
-              className="text-sm text-muted hover:text-[hsl(var(--foreground))]"
-            >
-              Back to calendar
-            </button>
-          </div>
-          <p className="text-sm text-muted mb-3">
-            Open{' '}
-            <a href={GOOGLE_CALENDAR_URL} target="_blank" rel="noopener noreferrer" className="underline">
-              Google Calendar
-            </a>
-            {' '}and select the calendar you want to share. Google embeds only public calendars; anyone may be able to
-            view their events, so use a separate calendar if your personal events are sensitive.
-          </p>
-          <ol className="list-decimal pl-5 space-y-2 text-sm mb-4">
-            <li>Open Settings and select the calendar under “Settings for my calendars.”</li>
-            <li>
-              Under “Access permissions for events,” enable “Make available to the public” and choose what details
-              people can see.
-            </li>
-            <li>
-              Open “Integrate calendar,” customize the embed if you like, and copy the URL from the <code>src</code>{' '}
-              attribute in its iframe code.
-            </li>
-            <li>Paste that URL below. Do not use the “Secret address in iCal format.”</li>
-          </ol>
-          <form onSubmit={handleSaveCalendar} className="space-y-3">
-            <label htmlFor="calendar-embed-url" className="block text-sm font-medium">
-              Google Calendar embed URL
-            </label>
-            <input
-              id="calendar-embed-url"
-              type="url"
-              value={calendarUrlInput}
-              onChange={(event) => setCalendarUrlInput(event.target.value)}
-              placeholder="https://calendar.google.com/calendar/embed?src=..."
-              autoComplete="url"
-              className="w-full rounded-md border border-default bg-card px-3 py-2 text-sm"
-            />
-            <div className="flex flex-wrap gap-2">
-              <button
-                type="submit"
-                className="inline-flex items-center justify-center h-10 px-4 bg-primary text-primary-foreground text-sm font-medium rounded-md"
-              >
-                Save and preview
-              </button>
-              {setupError && <p role="alert" className="self-center text-sm text-red-600">{setupError}</p>}
-            </div>
-          </form>
-        </section>
+        <CalendarSetup
+          url={calendarUrlInput}
+          error={setupError}
+          onChange={setCalendarUrlInput}
+          onSubmit={handleSaveCalendar}
+          onBack={() => setShowSetup(false)}
+        />
       ) : activeEmbedUrl ? (
         <>
           {setupError && <p role="alert" className="mb-2 text-sm text-red-600">{setupError}</p>}
