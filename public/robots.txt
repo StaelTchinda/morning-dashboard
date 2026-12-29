@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://staeltchinda.github.io/morning-dashboard/sitemap.xml
